@@ -1,4 +1,4 @@
-// The sources listed under the RRSP strategies and the budget.
+// The sources listed under the RRSP strategies, on RRSP planner and in About.
 const CRA = 'https://www.canada.ca/en/revenue-agency/services';
 
 export const LINKS = {

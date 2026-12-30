@@ -32,7 +32,7 @@ export function Tooltip({ anchor, lines, above = false, id }) {
 }
 
 /** Text with a tooltip on hover, focus or tap. CalcNumber and ProvinceName are built on this. */
-export function Explained({ lines, className = '', tabIndex = 0, children }) {
+export function Explained({ lines, className = '', children }) {
   const anchor = useRef(null);
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -43,7 +43,7 @@ export function Explained({ lines, className = '', tabIndex = 0, children }) {
     <span
       className={`has-calc-tooltip ${className}`}
       ref={anchor}
-      tabIndex={tabIndex}
+      tabIndex={0}
       aria-describedby={open ? id : undefined}
       onMouseEnter={show}
       onMouseLeave={hide}

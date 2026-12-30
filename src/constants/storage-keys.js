@@ -5,4 +5,5 @@ export const STORAGE_KEYS = {
   investments: 'investment-planner-state',
   appearance: 'appearance', // also read in index.html
   onboardingDone: 'bv_onboarding_done',
+  removeAlertOff: 'segment-remove-alert-off',
 };

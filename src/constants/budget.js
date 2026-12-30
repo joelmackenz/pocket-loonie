@@ -44,6 +44,8 @@ export const TIME_BASES = { work: 'Work days', calendar: 'Calendar days' };
 // How often an RRSP contribution can be entered, by key of PERIODS.
 export const RRSP_PERIODS = { year: 'Annual', month: 'Monthly', biweek: 'Every 2 weeks' };
 
+export const SEGMENT_UNITS = { dollars: '$', percent: '%' };
+
 export const CHART_DETAILS = { category: 'By category', sub: 'By sub-segment' };
 
 // Default budget templates. Segments with `pct`/`pctOf` scale to the user's actual
@@ -138,6 +140,7 @@ export const DEFAULT_BUDGET = {
   currentPeriod: 'year',
   timeBasis: 'work', // 'work' | 'calendar'
   sliceVisibility: {}, // pie slice label -> shown or hidden
+  segmentUnit: 'dollars', // 'dollars' | 'percent' (of take-home pay): how segment amounts are shown
   chartDetail: 'category', // 'category' = top-level segments, 'sub' = expand into sub-segments
   province: TAX_2026.defaultProvince,
   provinceOverrides: {}, // edited tax rates by province code: { brackets?, bpa?, creditRate? }

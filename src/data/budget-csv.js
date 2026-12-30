@@ -17,6 +17,7 @@ export function budgetToCsv(budget) {
     ['setting', 'period', '', budget.currentPeriod, ''],
     ['setting', 'timeBasis', '', budget.timeBasis, ''],
     ['setting', 'taxesEnabled', '', budget.taxesEnabled, ''],
+    ['setting', 'segmentUnit', '', budget.segmentUnit, ''],
     ['setting', 'chartDetail', '', budget.chartDetail, ''],
     ['setting', 'province', '', budget.province, ''],
     ['setting', 'provinceOverrides', '', JSON.stringify(budget.provinceOverrides), ''],
@@ -68,6 +69,7 @@ const SETTINGS = {
   period: (budget, value) => { budget.currentPeriod = value; },
   timeBasis: (budget, value) => { budget.timeBasis = value; },
   taxesEnabled: (budget, value) => { budget.taxesEnabled = value === 'true'; },
+  segmentUnit: (budget, value) => { budget.segmentUnit = value; },
   chartDetail: (budget, value) => { budget.chartDetail = value; },
   province: (budget, value) => { budget.province = value; },
   provinceOverrides: (budget, value) => {

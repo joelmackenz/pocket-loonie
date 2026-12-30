@@ -53,7 +53,7 @@ function scrollToTip2(event) {
 }
 
 export function RrspStrategies() {
-  const incomePage = <a href={ROUTES.income}>Income &amp; tax page</a>;
+  const incomePage = <a href={ROUTES.income}>RRSP planner page</a>;
 
   return (
     <main className="mx-auto max-w-[1200px] px-4 py-4">

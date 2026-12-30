@@ -1,36 +1,72 @@
 // The list of budget segments and sub-segments: edit, add, remove, expand and drag to reorder.
-// Amounts are kept per year and shown per period.
-import { ChevronDown, ChevronRight, GripVertical, Plus, X } from 'lucide-react';
+// Amounts are kept in dollars per year, and shown per period or as a percentage.
+import { ChevronDown, ChevronRight, GripVertical, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { SEGMENT_COLORS, UNALLOCATED_COLOR } from '../constants/budget.js';
+import { isRemoveAlertOff } from '../data/remove-alert.js';
 import { editSubsegment, periodDivisor, resizeSegment, segmentAmount, subsTotal, unallocatedIn } from '../domain/budget.js';
 import { useBudget } from '../hooks/useBudget.jsx';
 import { useSortable } from '../hooks/useSortable.js';
 import { moveItem } from '../utils/move-item.js';
+import { Dropdown } from './Dropdown.jsx';
 import { NumberInput } from './NumberInput.jsx';
+import { RemoveButton } from './RemoveButton.jsx';
+import { RemoveSegmentDialog } from './RemoveSegmentDialog.jsx';
+import { TemplatePicker } from './TemplatePicker.jsx';
 import { Tooltip } from './Tooltip.jsx';
 
 const SUB_ROW = 'subsegment-row ledger-row text-muted';
 
 const nextColor = (items) => SEGMENT_COLORS[items.length % SEGMENT_COLORS.length];
 
-function RemoveButton({ title = 'Remove', className = '', onClick }) {
-  return <button type="button" className={`icon-button ${className}`} title={title} aria-label={title} onClick={onClick}><X /></button>;
+/** The number in what was typed, such as "1,234" or "30.5". */
+const parse = (typed) => Number(typed.replace(/[^\d.]/g, '')) || 0;
+
+/** An amount with its $ or % sign, whichever is picked. `amount` and `onChange` are in dollars per year. */
+function AmountInput({ amount, onChange, ...props }) {
+  const { budget, tax } = useBudget();
+  const isPercent = budget.segmentUnit === 'percent' && tax.net > 0;
+  const unit = isPercent ? tax.net / 100 : periodDivisor(budget);
+  const shown = (Number(amount) || 0) / unit;
+
+  function handleChange(typed) {
+    const annual = parse(typed) * unit;
+    onChange(isPercent ? annual : Math.round(annual));
+  }
+
+  return (
+    <span className="flex items-center gap-0.5">
+      {!isPercent && <span className="text-muted">$</span>}
+      <NumberInput
+        className="amount min-w-0"
+        type="text"
+        inputMode="decimal"
+        aria-label={isPercent ? 'Percent of take-home pay' : 'Amount'}
+        value={isPercent ? shown.toFixed(1) : Math.round(shown).toLocaleString()}
+        onChange={handleChange}
+        {...props}
+      />
+      {isPercent && <span className="text-muted">%</span>}
+    </span>
+  );
 }
 
-/** An amount field in the selected period's terms; `amount` and `onChange` are per year. */
-function AmountInput({ amount, onChange, ...props }) {
-  const { budget } = useBudget();
-  const divisor = periodDivisor(budget);
+/** A name field that wraps and grows, so long names are never cut off. */
+function NameInput({ label, value, onChange, className = '' }) {
   return (
-    <NumberInput
-      min="0"
-      step="1"
-      aria-label="Amount"
-      value={Math.round((Number(amount) || 0) / divisor)}
-      onChange={(typed) => onChange(Math.max(0, Math.round(Number(typed) * divisor)))}
-      {...props}
-    />
+    <span className={`grid min-w-0 grid-cols-1 ${className}`}>
+      {/* Invisible copy that sets the height. Its extra padding covers the few pixels iPhones add inside a textarea. */}
+      <span className="invisible col-start-1 row-start-1 border px-3 py-2 wrap-anywhere whitespace-pre-wrap" aria-hidden="true">{value || label}</span>
+      <textarea
+        className="col-start-1 row-start-1 resize-none overflow-hidden wrap-anywhere"
+        rows="1"
+        autoComplete="off"
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/[\r\n]+/g, ' '))}
+      />
+    </span>
   );
 }
 
@@ -39,9 +75,9 @@ function SubsegmentRow({ sub, onEdit, onRemove }) {
     <div className={SUB_ROW}>
       <span className="drag-handle grid cursor-grab place-items-center self-stretch select-none active:cursor-grabbing" title="Drag to reorder"><GripVertical /></span>
       <input className="size-5 justify-self-center" type="color" aria-label="Color" value={sub.color} onChange={(e) => onEdit({ color: e.target.value })} />
-      <input type="text" aria-label="Sub-segment name" placeholder="Sub-segment name" value={sub.name} onChange={(e) => onEdit({ name: e.target.value })} />
+      <NameInput label="Sub-segment" value={sub.name} onChange={(name) => onEdit({ name })} />
       <AmountInput amount={sub.amount} onChange={(amount) => onEdit({ amount })} />
-      <RemoveButton className="col-start-6" onClick={onRemove} />
+      <RemoveButton onClick={onRemove} />
     </div>
   );
 }
@@ -53,7 +89,7 @@ function UnallocatedRow({ seg, onRemove }) {
       <input className="size-5 justify-self-center" type="color" aria-label="Color" value={UNALLOCATED_COLOR} disabled />
       <input type="text" aria-label="Name" value="Unallocated" disabled />
       <AmountInput amount={unallocatedIn(seg)} disabled />
-      <RemoveButton className="col-start-6" title={`Remove unallocated (shrink ${seg.name} to its sub-segments)`} onClick={onRemove} />
+      <RemoveButton title={`Remove unallocated (shrink ${seg.name} to its sub-segments)`} onClick={onRemove} />
     </div>
   );
 }
@@ -84,10 +120,11 @@ function Subsegments({ seg, onChange }) {
   );
 }
 
-function Segment({ seg, net, onChange, onRemove }) {
+function Segment({ seg, onChange, onRemove }) {
   const amountInput = useRef(null);
   const subAmounts = useRef([]); // from before the total was edited; see resizeSegment
   const [shrinking, setShrinking] = useState(false);
+  const [removing, setRemoving] = useState(false); // waiting for the user to confirm
 
   function resize(amount) {
     onChange(resizeSegment(seg, amount, subAmounts.current));
@@ -109,7 +146,7 @@ function Segment({ seg, net, onChange, onRemove }) {
           {seg.expanded ? <ChevronDown /> : <ChevronRight />}
         </button>
         <input type="color" aria-label="Color" value={seg.color} onChange={(e) => onChange({ ...seg, color: e.target.value })} />
-        <input className="font-medium" type="text" aria-label="Name" placeholder="Name" value={seg.name} onChange={(e) => onChange({ ...seg, name: e.target.value })} />
+        <NameInput className="font-medium" label="Segment" value={seg.name} onChange={(name) => onChange({ ...seg, name })} />
         <AmountInput
           ref={amountInput}
           amount={segmentAmount(seg)}
@@ -117,21 +154,43 @@ function Segment({ seg, net, onChange, onRemove }) {
           onChange={resize}
           onBlur={() => setShrinking(false)}
         />
-        <span className="text-right text-xs whitespace-nowrap text-muted tabular-nums">
-          {net > 0 ? `${((segmentAmount(seg) / net) * 100).toFixed(1)}%` : '—'}
-        </span>
-        <RemoveButton onClick={onRemove} />
+        <RemoveButton onClick={() => (isRemoveAlertOff() ? onRemove() : setRemoving(true))} />
       </div>
+      {removing && <RemoveSegmentDialog seg={seg} onRemove={onRemove} onClose={() => setRemoving(false)} />}
       {seg.expanded && <Subsegments seg={seg} onChange={onChange} />}
       {shrinking && <Tooltip anchor={amountInput} above lines={['The sub-segments are going down too, each by the same share.']} />}
     </div>
   );
 }
 
+// The plus button's menu.
+function AddMenu({ onNewSegment, onNewTemplate }) {
+  const menu = useRef(null);
+  const item = (label, onPick) => (
+    <li>
+      <button type="button" className="btn-quiet w-full text-left" onClick={() => { menu.current.open = false; onPick(); }}>{label}</button>
+    </li>
+  );
+
+  return (
+    <Dropdown
+      button={<Plus />}
+      label="Add"
+      className="mt-4 w-fit [&>summary]:border [&>summary]:border-field [&>summary]:bg-card"
+      menuClassName="right-auto left-0"
+      ref={menu}
+    >
+      {item('New segment', onNewSegment)}
+      {item('New template', onNewTemplate)}
+    </Dropdown>
+  );
+}
+
 export function SegmentEditor() {
-  const { budget, tax, update } = useBudget();
+  const { budget, update } = useBudget();
   const { segments } = budget;
   const setSegments = (next) => update({ segments: next });
+  const [pickingTemplate, setPickingTemplate] = useState(false);
   const list = useSortable({
     draggable: '.segment-wrap',
     handle: '.expand-toggle',
@@ -142,16 +201,17 @@ export function SegmentEditor() {
     <>
       <div ref={list}>
         {segments.map((seg, i) => (
-          <Segment key={i} seg={seg} net={tax.net} onChange={(next) => setSegments(segments.with(i, next))} onRemove={() => setSegments(segments.toSpliced(i, 1))} />
+          <Segment key={i} seg={seg} onChange={(next) => setSegments(segments.with(i, next))} onRemove={() => setSegments(segments.toSpliced(i, 1))} />
         ))}
       </div>
-      <button
-        type="button"
-        className="btn-outline mt-4 inline-flex items-center gap-2"
-        onClick={() => setSegments([...segments, { name: `Segment ${segments.length + 1}`, amount: 0, color: nextColor(segments) }])}
-      >
-        <Plus />Add segment
-      </button>
+      {segments.length === 0 && (
+        <button type="button" className="btn-outline mx-auto block" onClick={() => setPickingTemplate(true)}>Start from a template</button>
+      )}
+      <AddMenu
+        onNewSegment={() => setSegments([...segments, { name: `Segment ${segments.length + 1}`, amount: 0, color: nextColor(segments) }])}
+        onNewTemplate={() => setPickingTemplate(true)}
+      />
+      {pickingTemplate && <TemplatePicker onClose={() => setPickingTemplate(false)} />}
     </>
   );
 }

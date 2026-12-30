@@ -49,7 +49,7 @@
     @apply bg-page text-ink;
   }
 
-  /* The one accent: the time period's color on Dashboard and Income & tax, the text color elsewhere. */
+  /* The one accent: the time period's color on Dashboard and RRSP planner, the text color elsewhere. */
   * {
     --accent: var(--period-color, var(--color-ink));
   }
@@ -81,7 +81,7 @@
     @apply mb-1.5 block;
   }
 
-  input, select {
+  input, select, textarea {
     @apply mb-4 w-full rounded-lg border border-field bg-card px-3 py-2.5 transition-colors focus:border-(--accent) disabled:opacity-60;
   }
 
@@ -164,14 +164,14 @@
   /* ---------- Segment rows ---------- */
   /* Segments and sub-segments share these columns, so every amount lines up. */
   .ledger-row {
-    @apply grid grid-cols-[1.5rem_1.75rem_minmax(0,1fr)_6rem_2.75rem_1.5rem] items-center gap-2 sm:grid-cols-[1.5rem_1.75rem_minmax(0,1fr)_8rem_3.5rem_1.5rem];
+    @apply grid grid-cols-[1.5rem_1.75rem_minmax(0,1fr)_6rem_1.5rem] items-center gap-2 sm:grid-cols-[1.5rem_1.75rem_minmax(0,1fr)_8rem_1.5rem];
   }
 
-  .ledger-row input:is([type="text"], [type="number"]) {
+  .ledger-row :is(input[type="text"], textarea) {
     @apply mb-0 border-transparent bg-transparent px-2 py-2 enabled:hover:bg-raised enabled:focus:border-(--accent) enabled:focus:bg-card disabled:opacity-100;
   }
 
-  .ledger-row input[type="number"] {
+  .ledger-row input.amount {
     @apply text-right tabular-nums enabled:bg-raised;
   }
 
@@ -251,8 +251,6 @@
   .has-calc-tooltip {
     @apply cursor-help border-b border-dotted border-muted;
   }
-
-  a .has-calc-tooltip { @apply cursor-pointer; }
 
   .calc-tooltip {
     @apply pointer-events-none absolute z-1000 max-w-[300px] animate-detail-in rounded-lg bg-ink px-3 py-2 text-[0.78rem] leading-normal text-card tabular-nums shadow-lg;

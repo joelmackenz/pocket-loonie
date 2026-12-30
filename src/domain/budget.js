@@ -30,6 +30,7 @@ export function periodDivisor(budget) {
 }
 
 // ---------- Segments (amounts are yearly) ----------
+// Amounts set by percentage aren't rounded to whole dollars, or 100% could add up to more than the total.
 export function subsTotal(seg) {
   return (seg.subsegments || []).reduce((sum, sub) => sum + (Number(sub.amount) || 0), 0);
 }
@@ -41,24 +42,17 @@ export function segmentAmount(seg) {
 }
 
 export function unallocatedIn(seg) {
-  return segmentAmount(seg) - subsTotal(seg);
+  return Math.round(segmentAmount(seg) - subsTotal(seg)); // under half a dollar is only rounding
 }
 
 export function allocated(segments) {
   return segments.reduce((sum, seg) => sum + segmentAmount(seg), 0);
 }
 
-// Shrinks amounts in proportion so they add up to `total`, if they're over it. Rounding the
-// running total keeps the parts adding up to exactly that.
+// Shrinks amounts in proportion so they add up to `total`, if they're over it.
 export function shrinkToFit(amounts, total) {
   const before = amounts.reduce((sum, amount) => sum + amount, 0);
-  const scale = before > total ? total / before : 1;
-  let running = 0;
-  return amounts.map((amount) => {
-    const start = Math.round(running * scale);
-    running += amount;
-    return Math.round(running * scale) - start;
-  });
+  return before > total ? amounts.map((amount) => amount * (total / before)) : amounts;
 }
 
 /**
@@ -84,11 +78,11 @@ export function editSubsegment(seg, j, patch) {
 // contains `pct`/`pctOf`, so saved/user templates stay dollar-snapshotted.
 export function resolveTemplate(templateSegs, t) {
   return templateSegs.map((s) => {
-    const amount = s.pct != null ? Math.round((s.pctOf === 'gross' ? t.gross : t.net) * (s.pct / 100)) : s.amount;
+    const amount = s.pct != null ? (s.pctOf === 'gross' ? t.gross : t.net) * (s.pct / 100) : s.amount;
     const subsegments = s.subsegments?.map((sub) => ({
       name: sub.name,
       color: sub.color,
-      amount: sub.pct != null ? Math.round(amount * (sub.pct / 100)) : sub.amount,
+      amount: sub.pct != null ? amount * (sub.pct / 100) : sub.amount,
     }));
     return {
       name: s.name,
@@ -169,6 +163,7 @@ export function mergeBudget(budget, saved) {
   if (Object.hasOwn(PERIODS, saved.currentPeriod)) merged.currentPeriod = saved.currentPeriod;
   if (['work', 'calendar'].includes(saved.timeBasis)) merged.timeBasis = saved.timeBasis;
   if (isObject(saved.sliceVisibility)) merged.sliceVisibility = saved.sliceVisibility;
+  if (['dollars', 'percent'].includes(saved.segmentUnit)) merged.segmentUnit = saved.segmentUnit;
   if (['category', 'sub'].includes(saved.chartDetail)) merged.chartDetail = saved.chartDetail;
   if (isProvince(saved.province)) merged.province = saved.province;
   if (isObject(saved.provinceOverrides)) {

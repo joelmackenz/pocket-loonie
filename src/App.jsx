@@ -4,6 +4,7 @@ import { SiteNav } from './components/SiteNav.jsx';
 import { ROUTES } from './constants/routes.js';
 import { isOnboardingDone } from './data/onboarding.js';
 import { useRoute } from './hooks/useRoute.js';
+import { About } from './screens/About.jsx';
 import { Dashboard } from './screens/Dashboard.jsx';
 import { IncomeTax } from './screens/IncomeTax.jsx';
 import { Planning } from './screens/Planning.jsx';
@@ -13,9 +14,10 @@ import { RrspStrategies } from './screens/RrspStrategies.jsx';
 const SCREENS = {
   [ROUTES.planning]: { title: 'Planning — Pocket Loonie', Screen: Planning },
   [ROUTES.dashboard]: { title: 'Dashboard — Pocket Loonie', Screen: Dashboard },
-  [ROUTES.income]: { title: 'Income & tax — Pocket Loonie', Screen: IncomeTax },
+  [ROUTES.income]: { title: 'RRSP planner — Pocket Loonie', Screen: IncomeTax },
   [ROUTES.investments]: { title: 'Investment Planner — Pocket Loonie', Screen: Investments },
   [ROUTES.tips]: { title: 'RRSP strategies — Pocket Loonie', Screen: RrspStrategies },
+  [ROUTES.about]: { title: 'About — Pocket Loonie', Screen: About },
 };
 
 // Stays up until the thing that failed to save goes through.
@@ -58,7 +60,7 @@ export function App() {
   return (
     <>
       <SaveWarning />
-      <SiteNav />
+      <SiteNav route={route} />
       {!skipPlanning && <Screen />}
     </>
   );

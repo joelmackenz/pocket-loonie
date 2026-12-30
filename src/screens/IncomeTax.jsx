@@ -1,4 +1,4 @@
-// Income & tax: salary, province, RRSP contribution, employer match and the tax table.
+// RRSP planner: salary, province, RRSP contribution, employer match and the tax table.
 import { useState } from 'react';
 import { BudgetPage } from '../components/BudgetPage.jsx';
 import { CalcNumber } from '../components/CalcNumber.jsx';
@@ -9,9 +9,11 @@ import { ProvinceName } from '../components/ProvinceName.jsx';
 import { ProvinceRatesDialog } from '../components/ProvinceRatesDialog.jsx';
 import { ProvinceSelect } from '../components/ProvinceSelect.jsx';
 import { RrspOptimizer } from '../components/RrspOptimizer.jsx';
+import { Sources } from '../components/Sources.jsx';
 import { Tabs } from '../components/Tab.jsx';
 import { TaxTable } from '../components/TaxTable.jsx';
 import { PERIODS, RRSP_PERIODS, TAX_NOTES } from '../constants/budget.js';
+import { LINKS } from '../constants/links.js';
 import { RRSP_2026 } from '../constants/tax-2026.js';
 import { periodDivisor, savingsBenchmark } from '../domain/budget.js';
 import { rrspRoom } from '../domain/tax.js';
@@ -114,7 +116,7 @@ export function IncomeTax() {
   const pension = province.code === 'QC' ? 'QPP' : 'CPP';
 
   return (
-    <BudgetPage title="Income & tax">
+    <BudgetPage title="RRSP planner">
       <section>
         <p>Uses 2026 tax rates for <ProvinceName />.</p>
 
@@ -140,6 +142,7 @@ export function IncomeTax() {
           Estimate only — employment income with the Basic Personal Amount and the credits for {pension}, EI and employment,
           but no others. Includes federal + provincial tax, {TAX_NOTES[province.code] ?? TAX_NOTES.default} Not financial advice.
         </small>
+        <Sources links={[LINKS.savingsGuide]} />
       </section>
 
       {OpenDialog && <OpenDialog onClose={() => setOpen(null)} />}

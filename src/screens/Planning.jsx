@@ -104,19 +104,6 @@ export function Planning() {
       <div className="pt-2 pb-8 text-center">
         <button type="button" className="btn-quiet" onClick={() => leavePlanning(ROUTES.dashboard)}>Skip to dashboard →</button>
       </div>
-
-      <section className="mx-auto max-w-prose border-t border-line pt-8 pb-8">
-        <h2>About this app</h2>
-        <p>Pocket Loonie helps Canadians plan their savings and get the most out of their income.</p>
-        <p>
-          It's made to run entirely offline and doesn't send any of your data to any server. Everything you enter stays
-          on this device, in this browser.
-        </p>
-        <p>
-          You can download a copy of your budget at any time with the <strong>Save data</strong> button at the bottom of
-          the Dashboard.
-        </p>
-      </section>
     </main>
   );
 }

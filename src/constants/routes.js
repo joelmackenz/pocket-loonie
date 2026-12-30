@@ -5,4 +5,5 @@ export const ROUTES = {
   income: '#/income',
   investments: '#/investments',
   tips: '#/tips',
+  about: '#/about',
 };

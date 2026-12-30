@@ -13,7 +13,7 @@ export const PLANNING_PROVINCE_TIP = [
 /** Shown by the info icon next to Dashboard's "Save data" button. */
 export const SAVE_DATA_TIP = [
   'Downloads your budget as a CSV file: a simple table you can open in Excel, Google Sheets or Numbers.',
-  'Keep it as a backup. To load it again, open Templates on this page and choose "Upload CSV".',
+  'Keep it as a backup. To load it again, press the + button on this page, then "New template" and "Upload CSV".',
   "It doesn't include your saved templates or your Investments numbers.",
 ];
 

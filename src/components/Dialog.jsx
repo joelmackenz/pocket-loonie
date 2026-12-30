@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 /** A pop-up that's open for as long as it's rendered. `footer` holds its buttons, after Cancel. */
-export function Dialog({ title, onClose, footer, children }) {
+export function Dialog({ title, onClose, closeLabel = 'Cancel', footer, children }) {
   const dialog = useRef(null);
 
   useEffect(() => {
@@ -17,7 +17,7 @@ export function Dialog({ title, onClose, footer, children }) {
         <header><strong>{title}</strong></header>
         {children}
         <footer>
-          <button type="button" className="btn-quiet" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn-quiet" onClick={onClose}>{closeLabel}</button>
           {footer}
         </footer>
       </article>

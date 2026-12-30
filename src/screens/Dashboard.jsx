@@ -1,16 +1,11 @@
 // Dashboard: the budget pie, its segments and templates, and the CSV backup.
-import { BudgetPage, PeriodName } from '../components/BudgetPage.jsx';
+import { BudgetPage, PerPeriod } from '../components/BudgetPage.jsx';
 import { BudgetPie } from '../components/BudgetPie.jsx';
 import { CalcNumber } from '../components/CalcNumber.jsx';
-import { ProvinceName } from '../components/ProvinceName.jsx';
 import { SegmentEditor } from '../components/SegmentEditor.jsx';
-import { Sources } from '../components/Sources.jsx';
 import { Tabs } from '../components/Tab.jsx';
-import { TemplatePicker } from '../components/TemplatePicker.jsx';
 import { InfoTip } from '../components/Tooltip.jsx';
-import { CHART_DETAILS, PERIODS } from '../constants/budget.js';
-import { LINKS } from '../constants/links.js';
-import { ROUTES } from '../constants/routes.js';
+import { CHART_DETAILS, PERIODS, SEGMENT_UNITS } from '../constants/budget.js';
 import { SAVE_DATA_TIP } from '../constants/tips.js';
 import { budgetToCsv } from '../data/budget-csv.js';
 import { allocated, periodDivisor } from '../domain/budget.js';
@@ -18,28 +13,33 @@ import { useBudget } from '../hooks/useBudget.jsx';
 import { download } from '../utils/download.js';
 import { money } from '../utils/format.js';
 
-// What's left of take-home pay after the segments.
+// What's left of take-home pay after the segments, or how far over it they are.
 function LeftToAllocate() {
-  const { budget, tax } = useBudget();
+  const { budget, tax, province } = useBudget();
   const amount = (annual) => money(annual / periodDivisor(budget));
   const spent = allocated(budget.segments);
   const left = tax.net - spent;
+  // Less than $1 a year either way is only rounding.
+  const isOver = left <= -1;
+  const isFull = Math.abs(left) < 1;
+  const result = isOver ? `${amount(-left)} over` : amount(isFull ? 0 : left);
   const math = [
+    `Pre-tax income ${money(tax.gross)}/yr · ${province.name}`,
     `Net take-home ${amount(tax.net)} − allocated segments ${amount(spent)}`,
-    `= ${amount(left)}/${PERIODS[budget.currentPeriod].short}`,
+    `= ${result}${isOver ? '' : ' left to allocate'} per ${PERIODS[budget.currentPeriod].label}`,
   ];
 
   return (
-    <CalcNumber byProvince math={math} className="text-xl font-medium tabular-nums">
-      {left < -1
-        ? <span className="text-danger">{amount(-left)} over {amount(tax.net)}</span>
-        : <>{amount(left)} left of {amount(tax.net)}</>}
+    <CalcNumber byProvince math={math} className="text-sm text-muted tabular-nums">
+      {isOver && <span className="text-danger">{result} your {amount(tax.net)}</span>}
+      {isFull && 'Fully allocated'}
+      {!isOver && !isFull && `${result} / ${amount(tax.net)}`}
     </CalcNumber>
   );
 }
 
 export function Dashboard() {
-  const { budget, tax, update } = useBudget();
+  const { budget, update } = useBudget();
 
   return (
     <BudgetPage title="Your money">
@@ -56,23 +56,24 @@ export function Dashboard() {
       </section>
 
       <section className="mt-8">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2>Segments per <PeriodName /></h2>
-          <div className="text-right">
-            <LeftToAllocate />
-            <a className="mt-1 block text-sm text-muted hover:text-ink" href={ROUTES.income}>{money(tax.gross)}/yr · <ProvinceName inLink /></a>
-          </div>
+        <div className="mb-1 flex items-center justify-between gap-4">
+          <h2 className="mb-0 font-extrabold">Segments <PerPeriod /></h2>
+          <Tabs className="shrink-0" label="Show amounts in" options={SEGMENT_UNITS} value={budget.segmentUnit} onChange={(segmentUnit) => update({ segmentUnit })} />
         </div>
+        <p className="text-right"><LeftToAllocate /></p>
         <SegmentEditor />
-        <TemplatePicker />
-        <Sources links={[LINKS.savingsGuide]} />
       </section>
 
-      <div className="mt-8 flex items-center justify-center gap-1 pb-4">
-        <button type="button" onClick={() => download('pocket-loonie.csv', budgetToCsv(budget), 'text/csv')}>
-          Save data
-        </button>
-        <InfoTip label="What Save data does" lines={SAVE_DATA_TIP} />
+      <div className="mt-8 pb-4 text-center">
+        {/* The icon hangs off the side, so the button itself is centered. */}
+        <div className="relative inline-block">
+          <button type="button" onClick={() => download('pocket-loonie.csv', budgetToCsv(budget), 'text/csv')}>
+            Save data
+          </button>
+          <div className="absolute inset-y-0 left-full ml-2 flex items-center">
+            <InfoTip label="What Save data does" lines={SAVE_DATA_TIP} />
+          </div>
+        </div>
       </div>
     </BudgetPage>
   );

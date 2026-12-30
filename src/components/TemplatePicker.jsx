@@ -1,5 +1,4 @@
-// Load, save and delete budget templates, or load a budget from a CSV file.
-import { ChevronRight } from 'lucide-react';
+// A pop-up to use, save and delete budget templates, or load a budget from a CSV file.
 import { useRef, useState } from 'react';
 import { DEFAULT_TEMPLATES } from '../constants/budget.js';
 import { csvToBudget } from '../data/budget-csv.js';
@@ -7,24 +6,19 @@ import { deleteTemplate, loadTemplates, saveTemplate } from '../data/budget.js';
 import { mergeBudget, resolveTemplate } from '../domain/budget.js';
 import { useBudget } from '../hooks/useBudget.jsx';
 import { Dialog } from './Dialog.jsx';
+import { RemoveButton } from './RemoveButton.jsx';
 
-const UPLOAD = '__upload_csv__';
+const isBuiltIn = (name) => Object.hasOwn(DEFAULT_TEMPLATES, name);
 
-export function TemplatePicker() {
+function TemplateDialog({ onImport, onClose }) {
   const { budget, tax, update } = useBudget();
   const [templates, setTemplates] = useState(loadTemplates);
-  const [selected, setSelected] = useState(''); // '' until one is picked
   const [newName, setNewName] = useState('');
-  const [imported, setImported] = useState(null); // waiting for the user to confirm
   const fileInput = useRef(null);
 
-  function pick(name) {
-    if (name === UPLOAD) {
-      fileInput.current.click();
-      return;
-    }
-    setSelected(name);
-    update({ segments: resolveTemplate(templates[name], tax) });
+  function use(segments) {
+    update({ segments: resolveTemplate(segments, tax) });
+    onClose();
   }
 
   async function readFile(e) {
@@ -32,7 +26,7 @@ export function TemplatePicker() {
     if (!file) return;
     e.target.value = ''; // so picking the same file again counts as a change
     const found = csvToBudget(await file.text());
-    if (found) setImported(found);
+    if (found) onImport(found);
     else alert('Unrecognised CSV format.');
   }
 
@@ -42,54 +36,60 @@ export function TemplatePicker() {
       alert('Enter a template name first.');
       return;
     }
-    if (Object.hasOwn(DEFAULT_TEMPLATES, name)) {
+    if (isBuiltIn(name)) {
       alert('That name belongs to a built-in template. Pick another name.');
       return;
     }
     saveTemplate(name, budget.segments);
     setTemplates(loadTemplates());
-    setSelected(name);
     setNewName('');
   }
 
-  function remove() {
-    if (Object.hasOwn(DEFAULT_TEMPLATES, selected)) {
-      alert('Built-in templates cannot be deleted.');
-      return;
-    }
-    deleteTemplate(selected);
+  function remove(name) {
+    deleteTemplate(name);
     setTemplates(loadTemplates());
-    setSelected('');
   }
 
   return (
-    <details className="group mt-8 mb-4">
-      <summary className="mb-3 flex list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <span className="transition-transform group-open:rotate-90"><ChevronRight /></span>Templates
-      </summary>
-      <select className="mb-2" aria-label="Template" value={selected} onChange={(e) => pick(e.target.value)}>
-        <option value="" disabled>Choose a template</option>
-        {Object.keys(templates).map((name) => <option key={name}>{name}</option>)}
-        <option value={UPLOAD}>Upload CSV</option>
-      </select>
-      <input type="file" accept=".csv" hidden ref={fileInput} onChange={readFile} />
-      <div className="mb-2 flex gap-2">
-        <input className="mb-0" type="text" aria-label="Template name" placeholder="Template name" value={newName} onChange={(e) => setNewName(e.target.value)} />
-        <button type="button" className="shrink-0" onClick={save}>Save current</button>
-      </div>
-      <button type="button" className="btn-quiet" disabled={!selected} onClick={remove}>Delete selected</button>
+    <Dialog title="Budget templates" closeLabel="Close" onClose={onClose}>
+      <p>A template is a ready-made budget. Picking one replaces your current segments.</p>
+      <ul className="list-none pl-0">
+        {Object.entries(templates).map(([name, segments]) => (
+          <li key={name} className="mb-2 flex gap-2">
+            <button type="button" className="btn-outline flex-1 text-left" onClick={() => use(segments)}>
+              <span className="block font-medium">{name}</span>
+              <small className="block text-muted">{segments.map((segment) => segment.name).join(' · ')}</small>
+            </button>
+            {!isBuiltIn(name) && <RemoveButton title={`Delete ${name}`} onClick={() => remove(name)} />}
+          </li>
+        ))}
+      </ul>
 
-      {imported && (
-        <Dialog
-          title="Import CSV"
-          onClose={() => setImported(null)}
-          footer={
-            <button type="button" onClick={() => { update(mergeBudget(budget, imported)); setImported(null); }}>Import &amp; overwrite</button>
-          }
-        >
-          <p>Import this CSV and overwrite all current budget data?</p>
-        </Dialog>
-      )}
-    </details>
+      <label htmlFor="template-name">Save your current segments as a template</label>
+      <div className="mb-4 flex gap-2">
+        <input id="template-name" className="mb-0" type="text" placeholder="Template name" value={newName} onChange={(e) => setNewName(e.target.value)} />
+        <button type="button" className="shrink-0" onClick={save}>Save</button>
+      </div>
+
+      <input type="file" accept=".csv" hidden ref={fileInput} onChange={readFile} />
+      <button type="button" className="btn-quiet" onClick={() => fileInput.current.click()}>Upload CSV</button>
+    </Dialog>
+  );
+}
+
+/** Open for as long as it's rendered, like Dialog. */
+export function TemplatePicker({ onClose }) {
+  const { budget, update } = useBudget();
+  const [imported, setImported] = useState(null); // waiting for the user to confirm
+
+  if (!imported) return <TemplateDialog onImport={setImported} onClose={onClose} />;
+  return (
+    <Dialog
+      title="Import CSV"
+      onClose={onClose}
+      footer={<button type="button" onClick={() => { update(mergeBudget(budget, imported)); onClose(); }}>Import &amp; overwrite</button>}
+    >
+      <p>Import this CSV and overwrite all current budget data?</p>
+    </Dialog>
   );
 }
