@@ -1,16 +1,24 @@
 // About this app: what it's for, where your data stays, and credits.
+import { PageTitle } from '../components/PageTitle.jsx';
 import { LINKS } from '../constants/links.js';
 
 export function About() {
   return (
     <main className="mx-auto max-w-prose px-4 py-4">
-      <h1>About this app</h1>
+      <PageTitle>About this app</PageTitle>
       <p>Pocket Loonie is an app made by <a href="https://joelmackenzie.ca" target="_blank" rel="noopener">Joel Mackenzie</a>.</p>
       <p>Pocket Loonie helps Canadians plan their savings and get the most out of their income.</p>
-      <p className="rounded bg-note px-3 py-2">
-        <strong>This app does not offer financial advice.</strong> It's only meant for tracking your expenses and
-        showing information that's already freely available on the internet.
-      </p>
+      <div className="mb-4 rounded bg-note px-3 py-2">
+        <p>
+          <strong>This app does not offer financial advice.</strong> It's only meant for tracking your expenses and
+          showing information that's already freely available on the internet.
+        </p>
+        <p className="mb-0">
+          Everything here is for ideas only, and its numbers are estimates that may be wrong. You manage your money at
+          your own discretion and risk. We accept no liability for any action taken, or any loss that results, based on
+          the information in this app.
+        </p>
+      </div>
       <p>
         It's made to run entirely offline and doesn't send any of your data to any server. Everything you enter stays
         on this device, in this browser.

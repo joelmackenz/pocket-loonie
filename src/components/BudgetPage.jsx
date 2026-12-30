@@ -5,6 +5,7 @@ import { PERIODS, TIME_BASES } from '../constants/budget.js';
 import { hasTimeBasis } from '../domain/budget.js';
 import { useBudget } from '../hooks/useBudget.jsx';
 import { Dropdown } from './Dropdown.jsx';
+import { PageTitle } from './PageTitle.jsx';
 import { Tab, Tabs } from './Tab.jsx';
 
 /** The quieter end of a heading, such as "per month" or "per day (work days)". */
@@ -27,7 +28,7 @@ function PeriodMenu() {
   }
 
   return (
-    <Dropdown button={<Menu />} label="View by" className="shrink-0" menuClassName="period-tabs" ref={menu}>
+    <Dropdown button={<Menu />} label="View by" className="tour-period shrink-0" menuClassName="period-tabs" ref={menu}>
       {Object.entries(PERIODS).map(([period, { menuLabel }]) => (
         <li key={period}><Tab className="w-full" active={period === budget.currentPeriod} onClick={() => pick(period)}>{menuLabel}</Tab></li>
       ))}
@@ -43,10 +44,7 @@ export function BudgetPage({ title, children }) {
   return (
     // data-period picks the period's color in styles.css.
     <main className="budget-page mx-auto max-w-[900px] px-4 py-4" data-period={budget.currentPeriod}>
-      <header className="sticky top-0 z-5 flex items-center justify-between gap-2 bg-page py-3">
-        <h1 className="mb-0 text-[clamp(1.5rem,6vw,2.6rem)] font-extrabold tracking-[-0.02em]">{title} <PerPeriod /></h1>
-        <PeriodMenu />
-      </header>
+      <PageTitle className="sticky top-0 z-5 bg-page" menu={<PeriodMenu />}>{title} <PerPeriod /></PageTitle>
       {children}
     </main>
   );

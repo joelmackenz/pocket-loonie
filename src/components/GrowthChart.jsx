@@ -1,8 +1,9 @@
 // The investment planner's chart: how each option grows year by year.
 import { Line } from 'react-chartjs-2';
-import { OPTION_COLORS } from '../constants/investments.js';
-import { futureValue } from '../domain/investments.js';
+import { OPTION_NAMES } from '../constants/investments.js';
+import { futureValue, optionColor } from '../domain/investments.js';
 import { dollars } from '../utils/format.js';
+import { InfoTip } from './Tooltip.jsx';
 
 const SOLID = { borderWidth: 2.5 };
 const DASHED = { borderWidth: 1, borderDash: [5, 4] };
@@ -14,16 +15,17 @@ const CHART_OPTIONS = {
     y: { title: { display: true, text: 'Projected value' }, ticks: { callback: (value) => dollars(value) } },
   },
   plugins: {
+    legend: { display: false }, // GrowthKey instead
     tooltip: { callbacks: { label: ({ dataset, parsed }) => ` ${dataset.label}: ${dollars(parsed.y)}` } },
   },
 };
 
 // A solid line per option at its headline rate (guaranteed or expected). A range also gets thin
 // dashed lines in the same color for its low and high rates.
-function optionLines(id, option, years) {
-  const color = OPTION_COLORS[id];
+function optionLines(option, index, years) {
+  const color = optionColor(index);
   const line = (name, rate, style) => ({
-    label: `Option ${id.toUpperCase()}${name} (${rate}%)`,
+    label: `Option ${OPTION_NAMES[index]}${name} (${rate}%)`,
     data: years.map((year) => (year <= option.years ? futureValue(option.start, option.monthly, rate, year) : null)),
     borderColor: color,
     backgroundColor: style === SOLID ? color : 'transparent',
@@ -40,14 +42,24 @@ function optionLines(id, option, years) {
   ];
 }
 
-/** `options` is { a, b }. */
+/** An info icon listing which line is which option. */
+export function GrowthKey({ options }) {
+  const lines = options.map(({ returnType, rate, low, expected, high }, i) => (
+    <>
+      <span className="mr-1.5 inline-block size-2.5 rounded-full" style={{ background: optionColor(i) }} />
+      Option {OPTION_NAMES[i]}: {returnType === 'guaranteed' ? `${rate}%` : `${expected}% (dashed: ${low}% and ${high}%)`}
+    </>
+  ));
+  return <InfoTip label="What the lines mean" lines={lines} />;
+}
+
 export function GrowthChart({ options }) {
-  const longest = Math.max(1, Number(options.a.years) || 0, Number(options.b.years) || 0);
+  const longest = Math.max(1, ...options.map((option) => Number(option.years) || 0));
   const years = Array.from({ length: longest + 1 }, (_, year) => year);
-  const datasets = Object.entries(options).flatMap(([id, option]) => optionLines(id, option, years));
+  const datasets = options.flatMap((option, i) => optionLines(option, i, years));
 
   return (
-    <div className="relative mx-auto mb-4 max-w-[760px]">
+    <div className="tour-growth relative mx-auto mb-4 max-w-[760px]">
       <Line aria-label="Line chart of each option's growth" data={{ labels: years, datasets }} options={CHART_OPTIONS} />
     </div>
   );

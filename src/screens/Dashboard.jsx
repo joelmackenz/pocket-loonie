@@ -30,7 +30,7 @@ function LeftToAllocate() {
   ];
 
   return (
-    <CalcNumber byProvince math={math} className="text-sm text-muted tabular-nums">
+    <CalcNumber byProvince math={math} className="tour-left text-sm text-muted tabular-nums">
       {isOver && <span className="text-danger">{result} your {amount(tax.net)}</span>}
       {isFull && 'Fully allocated'}
       {!isOver && !isFull && `${result} / ${amount(tax.net)}`}
@@ -67,7 +67,7 @@ export function Dashboard() {
       <div className="mt-8 pb-4 text-center">
         {/* The icon hangs off the side, so the button itself is centered. */}
         <div className="relative inline-block">
-          <button type="button" onClick={() => download('pocket-loonie.csv', budgetToCsv(budget), 'text/csv')}>
+          <button type="button" className="tour-save" onClick={() => download('pocket-loonie.csv', budgetToCsv(budget), 'text/csv')}>
             Save data
           </button>
           <div className="absolute inset-y-0 left-full ml-2 flex items-center">

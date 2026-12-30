@@ -1,4 +1,5 @@
 // Investment growth calculations: pure functions, no page or storage access.
+import { SEGMENT_COLORS } from '../constants/budget.js';
 import { FALLBACK_SAVINGS_SHARE } from '../constants/investments.js';
 import { budgetTax } from './budget.js';
 
@@ -37,15 +38,12 @@ export function scenarios(option) {
   });
 }
 
-/** The scenario with the most extra income; the first one wins a tie. */
-export function bestScenario(list) {
-  return list.reduce((best, scenario) => (scenario.extra > best.extra ? scenario : best));
+/** `options` with Get started's answers filled in on option A, which opens if it was collapsed. */
+export function applyAnswers(options, answers) {
+  return options.with(0, { ...options[0], ...answers, returnType: 'guaranteed', collapsed: false });
 }
 
-/** `options` with Planning's answers filled in on option A. */
-export function applyPlanning(options, answers) {
-  return { ...options, a: { ...options.a, ...answers, returnType: 'guaranteed' } };
-}
+export const optionColor = (index) => SEGMENT_COLORS[index];
 
 // A starting monthly contribution taken from the saved budget: its "savings" segments, or a share
 // of take-home pay when there are none. Returns { monthly, note }, or null when there's no budget.

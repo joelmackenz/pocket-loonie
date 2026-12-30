@@ -1,6 +1,6 @@
 // The list of budget segments and sub-segments: edit, add, remove, expand and drag to reorder.
 // Amounts are kept in dollars per year, and shown per period or as a percentage.
-import { ChevronDown, ChevronRight, GripVertical, Plus } from 'lucide-react';
+import { GripVertical, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { SEGMENT_COLORS, UNALLOCATED_COLOR } from '../constants/budget.js';
 import { isRemoveAlertOff } from '../data/remove-alert.js';
@@ -9,6 +9,7 @@ import { useBudget } from '../hooks/useBudget.jsx';
 import { useSortable } from '../hooks/useSortable.js';
 import { moveItem } from '../utils/move-item.js';
 import { Dropdown } from './Dropdown.jsx';
+import { ExpandButton } from './ExpandButton.jsx';
 import { NumberInput } from './NumberInput.jsx';
 import { RemoveButton } from './RemoveButton.jsx';
 import { RemoveSegmentDialog } from './RemoveSegmentDialog.jsx';
@@ -135,16 +136,13 @@ function Segment({ seg, onChange, onRemove }) {
     // The wrapper lets a segment and its sub-segments be dragged as a unit.
     <div className="segment-wrap border-b border-line py-1">
       <div className="ledger-row">
-        <button
-          type="button"
-          className="expand-toggle icon-button cursor-grab hover:text-ink"
-          aria-expanded={!!seg.expanded}
-          aria-label="Sub-segments"
+        <ExpandButton
+          className="expand-toggle cursor-grab"
+          expanded={!!seg.expanded}
+          label="Sub-segments"
           title="Drag to reorder · click to expand"
           onClick={() => onChange({ ...seg, expanded: !seg.expanded })}
-        >
-          {seg.expanded ? <ChevronDown /> : <ChevronRight />}
-        </button>
+        />
         <input type="color" aria-label="Color" value={seg.color} onChange={(e) => onChange({ ...seg, color: e.target.value })} />
         <NameInput className="font-medium" label="Segment" value={seg.name} onChange={(name) => onChange({ ...seg, name })} />
         <AmountInput
@@ -176,7 +174,7 @@ function AddMenu({ onNewSegment, onNewTemplate }) {
     <Dropdown
       button={<Plus />}
       label="Add"
-      className="mt-4 w-fit [&>summary]:border [&>summary]:border-field [&>summary]:bg-card"
+      className="tour-add mt-4 w-fit [&>summary]:border [&>summary]:border-field [&>summary]:bg-card"
       menuClassName="right-auto left-0"
       ref={menu}
     >

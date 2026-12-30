@@ -62,12 +62,11 @@
     @apply mb-4 leading-tight font-medium;
   }
 
-  h1 { @apply text-[2rem]; }
   h2 { @apply text-2xl; }
   h3 { @apply mt-6 text-xl; }
   b, strong { @apply font-semibold; }
 
-  p, ul, ol, table, fieldset, hgroup, section {
+  p, ul, ol, table, fieldset, section {
     @apply mb-4;
   }
 
@@ -235,7 +234,7 @@
   }
 
   .total-row .prefix { @apply text-muted; }
-  .total-row input { @apply mb-0; }
+  .total-row input { @apply mb-0 min-w-0; }
 
   /* Table with a label column followed by amounts */
   .figures {

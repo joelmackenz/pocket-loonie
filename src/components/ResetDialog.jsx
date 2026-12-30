@@ -6,7 +6,7 @@ import { Dialog } from './Dialog.jsx';
 export function ResetDialog({ onClose }) {
   function reset() {
     resetData();
-    location.hash = ROUTES.planning;
+    location.hash = ROUTES.getStarted;
     location.reload();
   }
 

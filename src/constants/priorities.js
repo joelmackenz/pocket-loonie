@@ -1,7 +1,7 @@
 import { MAX_YEARS } from './investments.js';
 import { ROUTES } from './routes.js';
 
-// Planning's choices. Each field's `key` is the budget or investment option setting it fills in.
+// Get started's choices. Each field's `key` is the budget or investment option setting it fills in.
 export const PRIORITIES = [
   {
     id: 'budget',
@@ -38,12 +38,5 @@ export const PRIORITIES = [
       { key: 'rate', label: 'Expected return (%)', type: 'number', min: 0, step: 0.5, default: 7 },
       { key: 'years', label: 'Investment horizon (years)', type: 'number', min: 1, max: MAX_YEARS, step: 1, default: 25 },
     ],
-  },
-  {
-    id: 'rrsp',
-    icon: '🌅',
-    label: 'RRSP strategies',
-    destination: ROUTES.tips,
-    fields: [],
   },
 ];

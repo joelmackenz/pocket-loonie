@@ -1,19 +1,20 @@
-// Planning: set your province, pick a priority, enter a few numbers, and go to the right screen with them filled in.
+// Get started: set your province, pick a priority, enter a few numbers, and go to the right screen with them filled in.
 import { useEffect, useRef, useState } from 'react';
 import { MoneyInput, NumberInput } from '../components/NumberInput.jsx';
+import { PageTitle } from '../components/PageTitle.jsx';
 import { ProvinceSelect } from '../components/ProvinceSelect.jsx';
 import { InfoTip } from '../components/Tooltip.jsx';
-import { DEFAULT_OPTIONS } from '../constants/investments.js';
+import { DEFAULT_OPTION } from '../constants/investments.js';
 import { PRIORITIES } from '../constants/priorities.js';
 import { ROUTES } from '../constants/routes.js';
-import { PLANNING_PROVINCE_TIP } from '../constants/tips.js';
+import { GET_STARTED_PROVINCE_TIP } from '../constants/tips.js';
 import { savedBudget } from '../data/budget.js';
 import { loadOptions, saveOptions } from '../data/investments.js';
 import { setOnboardingDone } from '../data/onboarding.js';
-import { applyPlanning } from '../domain/investments.js';
+import { applyAnswers } from '../domain/investments.js';
 import { useBudget } from '../hooks/useBudget.jsx';
 
-function leavePlanning(destination) {
+function leaveFor(destination) {
   setOnboardingDone(true);
   location.hash = destination;
 }
@@ -29,10 +30,10 @@ function Field({ field: { key, label, type, default: _, ...limits }, value, onCh
   );
 }
 
-function PriorityForm({ priority, onBack }) {
+function PriorityForm({ priority, onBack, onFinish }) {
   const { updateProfile } = useBudget();
   const panel = useRef(null);
-  // Someone re-running Planning starts from their saved salary, not the default.
+  // Someone re-running Get started starts from their saved salary, not the default.
   const [answers, setAnswers] = useState(() => {
     const saved = savedBudget() ?? {};
     return Object.fromEntries(priority.fields.map((field) => [field.key, saved[field.key] ?? field.default]));
@@ -42,9 +43,10 @@ function PriorityForm({ priority, onBack }) {
 
   function finish() {
     const typed = Object.fromEntries(priority.fields.map(({ key }) => [key, Number(answers[key])]));
-    if (priority.destination === ROUTES.investments) saveOptions(applyPlanning(loadOptions() ?? DEFAULT_OPTIONS, typed));
+    if (priority.destination === ROUTES.investments) saveOptions(applyAnswers(loadOptions() ?? [DEFAULT_OPTION], typed));
     else updateProfile(typed);
-    leavePlanning(priority.destination);
+    leaveFor(priority.destination);
+    onFinish(priority.destination);
   }
 
   return (
@@ -64,34 +66,33 @@ function PriorityForm({ priority, onBack }) {
   );
 }
 
-export function Planning() {
+/** `onFinish` gets the route it leads to, unless it's skipped. */
+export function GetStarted({ onFinish }) {
   const { budget, updateProfile } = useBudget();
   const [selected, setSelected] = useState(null);
 
-  // With nothing to fill in there's no form to show, so go straight there.
-  const pick = (priority) => (priority.fields.length ? setSelected(priority) : leavePlanning(priority.destination));
-
   return (
     <main className="mx-auto max-w-[900px] px-4 py-4">
-      <section className="mx-auto max-w-sm pt-8">
+      <PageTitle>Get started</PageTitle>
+      <section className="mx-auto max-w-sm pt-4">
         <div className="mb-4 flex items-center justify-center gap-1">
-          <label className="mb-0 text-2xl leading-tight font-medium" htmlFor="planning-province">1. Set your province</label>
-          <InfoTip label="Why we ask for your province" lines={PLANNING_PROVINCE_TIP} />
+          <label className="mb-0 text-2xl leading-tight font-medium" htmlFor="start-province">1. Set your province</label>
+          <InfoTip label="Why we ask for your province" lines={GET_STARTED_PROVINCE_TIP} />
         </div>
-        <ProvinceSelect id="planning-province" value={budget.province} onChange={(province) => updateProfile({ province })} />
+        <ProvinceSelect id="start-province" value={budget.province} onChange={(province) => updateProfile({ province })} />
       </section>
 
       <section className="pt-8 pb-2 text-center">
-        <h1 className="text-2xl">2. What would you like to do?</h1>
+        <h2>2. What would you like to do?</h2>
       </section>
 
-      <div className="mb-6 grid gap-3 min-[400px]:grid-cols-2">
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
         {PRIORITIES.map((priority) => (
           <button
             key={priority.id}
             type="button"
             className={`flex flex-col items-center gap-1 border-2 bg-card p-4 text-ink hover:border-ink hover:bg-card ${priority === selected ? 'border-ink' : 'border-line'}`}
-            onClick={() => pick(priority)}
+            onClick={() => setSelected(priority)}
           >
             <span className="text-3xl leading-none">{priority.icon}</span>
             <span className="font-semibold">{priority.label}</span>
@@ -99,10 +100,10 @@ export function Planning() {
         ))}
       </div>
 
-      {selected && <PriorityForm key={selected.id} priority={selected} onBack={() => setSelected(null)} />}
+      {selected && <PriorityForm key={selected.id} priority={selected} onBack={() => setSelected(null)} onFinish={onFinish} />}
 
       <div className="pt-2 pb-8 text-center">
-        <button type="button" className="btn-quiet" onClick={() => leavePlanning(ROUTES.dashboard)}>Skip to dashboard →</button>
+        <button type="button" className="btn-quiet" onClick={() => leaveFor(ROUTES.dashboard)}>Skip to dashboard →</button>
       </div>
     </main>
   );

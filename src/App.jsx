@@ -1,18 +1,20 @@
 // The shared nav, and the screen matching the URL hash.
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { SiteNav } from './components/SiteNav.jsx';
+import { Walkthrough } from './components/Walkthrough.jsx';
 import { ROUTES } from './constants/routes.js';
+import { TOURS } from './constants/tours.js';
 import { isOnboardingDone } from './data/onboarding.js';
 import { useRoute } from './hooks/useRoute.js';
 import { About } from './screens/About.jsx';
 import { Dashboard } from './screens/Dashboard.jsx';
 import { IncomeTax } from './screens/IncomeTax.jsx';
-import { Planning } from './screens/Planning.jsx';
+import { GetStarted } from './screens/GetStarted.jsx';
 import { Investments } from './screens/Investments.jsx';
 import { RrspStrategies } from './screens/RrspStrategies.jsx';
 
 const SCREENS = {
-  [ROUTES.planning]: { title: 'Planning — Pocket Loonie', Screen: Planning },
+  [ROUTES.getStarted]: { title: 'Get started — Pocket Loonie', Screen: GetStarted },
   [ROUTES.dashboard]: { title: 'Dashboard — Pocket Loonie', Screen: Dashboard },
   [ROUTES.income]: { title: 'RRSP planner — Pocket Loonie', Screen: IncomeTax },
   [ROUTES.investments]: { title: 'Investment Planner — Pocket Loonie', Screen: Investments },
@@ -43,25 +45,28 @@ function SaveWarning() {
 
 export function App() {
   const hash = useRoute();
-  const route = Object.hasOwn(SCREENS, hash) ? hash : ROUTES.planning;
-  // Someone who has done Planning goes straight to Dashboard.
-  const skipPlanning = route === ROUTES.planning && isOnboardingDone();
+  const [touring, setTouring] = useState(null); // the route Get started just led to
+  const route = Object.hasOwn(SCREENS, hash) ? hash : ROUTES.getStarted;
+  // Someone who has done Get started goes straight to Dashboard.
+  const skipGetStarted = route === ROUTES.getStarted && isOnboardingDone();
   const { title, Screen } = SCREENS[route];
 
-  useEffect(() => {
-    if (skipPlanning) {
+  // Runs before the walkthrough scrolls to its first step.
+  useLayoutEffect(() => {
+    if (skipGetStarted) {
       location.replace(ROUTES.dashboard);
       return;
     }
     document.title = title;
     scrollTo(0, 0);
-  }, [skipPlanning, title]);
+  }, [skipGetStarted, title]);
 
   return (
     <>
       <SaveWarning />
       <SiteNav route={route} />
-      {!skipPlanning && <Screen />}
+      {!skipGetStarted && <Screen onFinish={setTouring} />}
+      {touring === route && TOURS[route] && <Walkthrough steps={TOURS[route]} onClose={() => setTouring(null)} />}
     </>
   );
 }

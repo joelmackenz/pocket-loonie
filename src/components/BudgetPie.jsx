@@ -54,7 +54,7 @@ export function BudgetPie() {
       <Dropdown
         button={<span className="block aspect-square w-full" />}
         label="Change your income"
-        className="absolute inset-x-1/4 top-1/4 [&>summary]:rounded-full [&>summary]:bg-transparent"
+        className="tour-income absolute inset-x-1/4 top-1/4 [&>summary]:rounded-full [&>summary]:bg-transparent"
         menuClassName="top-3/4 right-auto left-1/2 -translate-x-1/2"
       >
         <li>Based on {money(tax.gross)}/yr before tax</li>

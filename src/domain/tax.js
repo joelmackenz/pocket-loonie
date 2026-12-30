@@ -286,24 +286,6 @@ function amountAtTopRate(income, prov, pay) {
   return income - (rateChangesBelow(income, prov, pay).find(isLower) ?? 0);
 }
 
-// Splits an RRSP contribution on a salary wherever it starts saving at a different rate:
-// [{ amount, rate }, ...], in the order the dollars come off.
-export function contributionSlices(contribution, salary, prov) {
-  const pay = payrollOn(salary, prov);
-  const income = salary - pay.enhancedCpp;
-  const after = income - contribution;
-  const edges = [income, ...rateChangesBelow(income, prov, pay).filter((edge) => edge > after), after];
-  const slices = [];
-  edges.slice(0, -1).forEach((top, i) => {
-    const amount = top - edges[i + 1];
-    const rate = marginalRate(top, prov, pay).combined;
-    const last = slices.at(-1);
-    if (last && Math.abs(last.rate - rate) < RATE_NOISE) last.amount += amount;
-    else slices.push({ amount, rate });
-  });
-  return slices;
-}
-
 // RRSP "fill the bracket" guidance for a computeTax() result: a contribution comes off the top of
 // taxable income, so it saves the current marginal rate only until income drops into the next
 // bracket down. Same logic as the RRSP strategies screen (taxoptimize.ca).

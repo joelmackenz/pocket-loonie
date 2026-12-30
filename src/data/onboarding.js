@@ -1,4 +1,4 @@
-// Whether the user has been through Planning.
+// Whether the user has been through Get started.
 import { STORAGE_KEYS } from '../constants/storage-keys.js';
 import { AppStorage } from './storage.js';
 

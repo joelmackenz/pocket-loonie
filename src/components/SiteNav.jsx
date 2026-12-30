@@ -14,12 +14,12 @@ import { ResetDialog } from './ResetDialog.jsx';
 const LINK_GROUPS = {
   'Pocket Loonie': [
     { route: ROUTES.dashboard, label: 'Dashboard' },
+    { route: ROUTES.getStarted, label: 'Get started' },
     { route: ROUTES.about, label: 'About' },
   ],
   Tools: [
     { route: ROUTES.investments, label: 'Investments' },
     { route: ROUTES.income, label: 'RRSP planner' },
-    { route: ROUTES.planning, label: 'Planning' },
   ],
   'Tax info': [
     { route: ROUTES.tips, label: 'RRSP strategies' },
@@ -103,7 +103,7 @@ export function SiteNav({ route: current }) {
 
   function handleLink(route) {
     menu.current.open = false;
-    if (route === ROUTES.planning) setOnboardingDone(false); // or it would be skipped
+    if (route === ROUTES.getStarted) setOnboardingDone(false); // or it would be skipped
   }
 
   return (
