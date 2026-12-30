@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -52,5 +53,14 @@ export function Explained({ lines, className = '', tabIndex = 0, children }) {
       {children}
       {open && <Tooltip anchor={anchor} lines={lines} id={id} />}
     </span>
+  );
+}
+
+/** An info icon that explains what's next to it. `label` is what screen readers call the icon. */
+export function InfoTip({ label, lines }) {
+  return (
+    <Explained className="flex border-b-0 p-1 text-muted" lines={lines}>
+      <Info role="img" aria-label={label} />
+    </Explained>
   );
 }

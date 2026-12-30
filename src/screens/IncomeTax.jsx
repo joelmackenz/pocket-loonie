@@ -9,8 +9,9 @@ import { ProvinceName } from '../components/ProvinceName.jsx';
 import { ProvinceRatesDialog } from '../components/ProvinceRatesDialog.jsx';
 import { ProvinceSelect } from '../components/ProvinceSelect.jsx';
 import { RrspOptimizer } from '../components/RrspOptimizer.jsx';
+import { Tabs } from '../components/Tab.jsx';
 import { TaxTable } from '../components/TaxTable.jsx';
-import { PERIODS, TAX_NOTES } from '../constants/budget.js';
+import { PERIODS, RRSP_PERIODS, TAX_NOTES } from '../constants/budget.js';
 import { RRSP_2026 } from '../constants/tax-2026.js';
 import { periodDivisor, savingsBenchmark } from '../domain/budget.js';
 import { rrspRoom } from '../domain/tax.js';
@@ -36,6 +37,35 @@ function SavingsHint() {
   );
 }
 
+// Typed in per year, month or 2 weeks, but always kept per year.
+function RrspContribution() {
+  const { budget: { rrspContribution, rrspPeriod }, update } = useBudget();
+  const { divisor } = PERIODS[rrspPeriod];
+  const toCents = (amount) => Math.round((Number(amount) || 0) * 100) / 100;
+
+  return (
+    <>
+      <label htmlFor="rrsp-contribution">RRSP contribution</label>
+      <Tabs
+        className="mb-2"
+        tabClassName="flex-none"
+        label="How often you contribute"
+        options={RRSP_PERIODS}
+        value={rrspPeriod}
+        onChange={(period) => update({ rrspPeriod: period })}
+      />
+      <MoneyInput
+        key={rrspPeriod} // so a half-typed amount isn't carried over to another period
+        id="rrsp-contribution"
+        step={rrspPeriod === 'year' ? 500 : 50}
+        value={toCents(rrspContribution / divisor)}
+        onChange={(typed) => update({ rrspContribution: toCents(typed * divisor) })}
+      />
+      {rrspPeriod !== 'year' && <small className="mb-2 block text-muted">= {money(rrspContribution)} per year</small>}
+    </>
+  );
+}
+
 function RrspWarning() {
   const { tax } = useBudget();
   const room = rrspRoom(tax.gross);
@@ -43,6 +73,7 @@ function RrspWarning() {
   if (tax.totalRrsp <= room) return null;
   return (
     <small className="mb-2 block text-danger">
+      {tax.shortfall > 0 && 'This is more than your pay after deductions, so your take-home shows as $0. '}
       Total RRSP contributions exceed your estimated room of {money(room)}/yr ({RRSP_2026.rate * 100}% of gross, capped
       at {money(RRSP_2026.dollarLimit)})
     </small>
@@ -80,6 +111,7 @@ export function IncomeTax() {
   const { budget, province, update } = useBudget();
   const [open, setOpen] = useState(null); // a key of DIALOGS
   const OpenDialog = DIALOGS[open];
+  const pension = province.code === 'QC' ? 'QPP' : 'CPP';
 
   return (
     <BudgetPage title="Income & tax">
@@ -96,8 +128,7 @@ export function IncomeTax() {
         <MoneyInput id="salary" step="1000" value={budget.salary} onChange={(salary) => update({ salary })} />
         <SavingsHint />
 
-        <label htmlFor="rrsp-contribution">RRSP contribution (annual)</label>
-        <MoneyInput id="rrsp-contribution" step="500" value={budget.rrspContribution} onChange={(rrspContribution) => update({ rrspContribution })} />
+        <RrspContribution />
         <RrspWarning />
         <button type="button" className="btn-outline btn-small mb-2" onClick={() => setOpen('maximize')}>Maximize tax savings…</button>
 
@@ -106,8 +137,8 @@ export function IncomeTax() {
         <TaxTable />
 
         <small className="mt-4 block text-muted">
-          Estimate only — employment income with Basic Personal Amount, no other credits. Includes federal + provincial
-          tax, {TAX_NOTES[province.code] ?? TAX_NOTES.default} Not financial advice.
+          Estimate only — employment income with the Basic Personal Amount and the credits for {pension}, EI and employment,
+          but no others. Includes federal + provincial tax, {TAX_NOTES[province.code] ?? TAX_NOTES.default} Not financial advice.
         </small>
       </section>
 

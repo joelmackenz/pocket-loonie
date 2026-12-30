@@ -1,11 +1,13 @@
 // Gross salary to take-home pay for the selected period, with the math behind each number.
 import { PERIODS, TAX_GROUP } from '../constants/budget.js';
 import { TAX_2026 } from '../constants/tax-2026.js';
+import { REFUND_TIP } from '../constants/tips.js';
 import { periodDivisor, rrspReturnPct } from '../domain/budget.js';
-import { explainProgressiveTax } from '../domain/tax.js';
+import { explainProgressiveTax, federalCreditsOn } from '../domain/tax.js';
 import { useBudget } from '../hooks/useBudget.jsx';
-import { money, pct1 } from '../utils/format.js';
+import { dollars, money, pct1 } from '../utils/format.js';
 import { CalcNumber } from './CalcNumber.jsx';
+import { Explained } from './Tooltip.jsx';
 
 const percent = (rate, digits) => `${(rate * 100).toFixed(digits)}%`;
 const exact = (n) => `$${n.toFixed(0)}`;
@@ -16,13 +18,22 @@ function explainTaxes(tax, prov) {
   const { cpp, ei, qpip } = prov;
   const inQuebec = prov.code === 'QC';
   const gross = exact(tax.gross);
+  const parts = tax.provincialParts;
+  const credits = (amount, rate) => `− credits ${dollars(amount)} × ${percent(rate, 2)} = ${exact(amount * rate)}`;
   return [
+    `Taxable income ${exact(tax.taxableIncome)}: gross − RRSP − enhanced ${inQuebec ? 'QPP' : 'CPP'} ${exact(tax.payroll.enhancedCpp)}`,
+    `Credits: basic personal amount${inQuebec ? '; federally also QPP, EI, QPIP and employment' : ', CPP, EI and employment, where they apply'}`,
     'Federal tax:',
     ...explainProgressiveTax(tax.taxableIncome, federal.brackets),
-    `− BPA credit $${federal.bpa.toLocaleString()} × ${percent(federal.creditRate, 1)} = ${exact(federal.bpa * federal.creditRate)}${inQuebec ? `, − ${percent(prov.federalAbatement, 1)} Quebec abatement` : ''} → ${exact(tax.federalTax)}`,
+    `${credits(federalCreditsOn(tax.payroll), federal.creditRate)}${inQuebec ? `, − ${percent(prov.federalAbatement, 1)} Quebec abatement` : ''} → ${exact(tax.federalTax)}`,
     `${prov.name} provincial tax:`,
-    ...explainProgressiveTax(tax.taxableIncome, prov.brackets),
-    `− BPA credit $${prov.bpa.toLocaleString()} × ${percent(prov.creditRate, 2)} = ${exact(prov.bpa * prov.creditRate)} → ${exact(tax.provincialTax)}`,
+    ...(inQuebec ? [`After the deduction for workers: ${exact(parts.taxable)}`] : []),
+    ...explainProgressiveTax(parts.taxable, prov.brackets),
+    credits(parts.credits, prov.creditRate),
+    ...(parts.surtax > 0 ? [`+ surtax ${exact(parts.surtax)}`] : []),
+    ...(parts.relief > 0 ? [`− low-income tax break ${exact(parts.relief)}`] : []),
+    ...(parts.premium > 0 ? [`+ health premium ${exact(parts.premium)}`] : []),
+    `→ ${exact(tax.provincialTax)}`,
     `${inQuebec ? 'QPP + QPP2' : 'CPP + CPP2'}: (min(${gross}, $${cpp.ympe.toLocaleString()}) − $${cpp.exemption.toLocaleString()}) × ${percent(cpp.rate, 2)} + ${inQuebec ? 'QPP2' : 'CPP2'} → ${exact(tax.cpp)}`,
     `${inQuebec ? 'EI + QPIP' : 'EI'}: min(${gross}, $${ei.maxInsurable.toLocaleString()}) × ${percent(ei.rate, 2)} (cap $${ei.maxPremium.toLocaleString()})${inQuebec ? ` + min(${gross}, $${qpip.maxInsurable.toLocaleString()}) × ${percent(qpip.rate, 2)}` : ''} → ${exact(tax.ei)}`,
     `Total = ${exact(tax.totalDeductions)}/yr`,
@@ -41,7 +52,7 @@ function explainNet(tax) {
   const match = tax.matchReducesNet && tax.employerMatch > 0 ? ` − employer match ${exact(tax.employerMatch)}` : '';
   return [
     `Gross ${exact(tax.gross)} − deductions ${exact(tax.totalDeductions)} − RRSP ${exact(tax.rrspContribution)}${match}`,
-    `= ${exact(tax.net)}/yr`,
+    `= ${exact(tax.net)}/yr${tax.shortfall > 0 ? ', since it stops at zero' : ''}`,
   ];
 }
 
@@ -78,7 +89,7 @@ function RrspRows({ tax, prov, amount }) {
         <td>
           <small>
             ↳ tax savings from RRSP{' '}
-            <span className="cursor-help border-b border-dotted border-muted italic" title="Not realized until you file your tax return">(refund, not yet realized)</span>
+            <Explained className="italic" lines={REFUND_TIP}>(refund, not yet realized)</Explained>
           </small>
         </td>
         <td>

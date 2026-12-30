@@ -13,7 +13,7 @@ const UPLOAD = '__upload_csv__';
 export function TemplatePicker() {
   const { budget, tax, update } = useBudget();
   const [templates, setTemplates] = useState(loadTemplates);
-  const [selected, setSelected] = useState(Object.keys(templates)[0]);
+  const [selected, setSelected] = useState(''); // '' until one is picked
   const [newName, setNewName] = useState('');
   const [imported, setImported] = useState(null); // waiting for the user to confirm
   const fileInput = useRef(null);
@@ -42,6 +42,10 @@ export function TemplatePicker() {
       alert('Enter a template name first.');
       return;
     }
+    if (Object.hasOwn(DEFAULT_TEMPLATES, name)) {
+      alert('That name belongs to a built-in template. Pick another name.');
+      return;
+    }
     saveTemplate(name, budget.segments);
     setTemplates(loadTemplates());
     setSelected(name);
@@ -54,9 +58,8 @@ export function TemplatePicker() {
       return;
     }
     deleteTemplate(selected);
-    const left = loadTemplates();
-    setTemplates(left);
-    setSelected(Object.keys(left)[0]);
+    setTemplates(loadTemplates());
+    setSelected('');
   }
 
   return (
@@ -65,6 +68,7 @@ export function TemplatePicker() {
         <span className="transition-transform group-open:rotate-90"><ChevronRight /></span>Templates
       </summary>
       <select className="mb-2" aria-label="Template" value={selected} onChange={(e) => pick(e.target.value)}>
+        <option value="" disabled>Choose a template</option>
         {Object.keys(templates).map((name) => <option key={name}>{name}</option>)}
         <option value={UPLOAD}>Upload CSV</option>
       </select>
@@ -73,7 +77,7 @@ export function TemplatePicker() {
         <input className="mb-0" type="text" aria-label="Template name" placeholder="Template name" value={newName} onChange={(e) => setNewName(e.target.value)} />
         <button type="button" className="shrink-0" onClick={save}>Save current</button>
       </div>
-      <button type="button" className="btn-quiet" onClick={remove}>Delete selected</button>
+      <button type="button" className="btn-quiet" disabled={!selected} onClick={remove}>Delete selected</button>
 
       {imported && (
         <Dialog

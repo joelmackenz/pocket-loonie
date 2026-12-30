@@ -1,4 +1,5 @@
-// How much more to put in an RRSP before each dollar saves less tax.
+// How much more to put in an RRSP before each dollar saves less tax, folded away until it's opened.
+import { ChevronRight } from 'lucide-react';
 import { RRSP_2026 } from '../constants/tax-2026.js';
 import { rrspOptimalAdvice } from '../domain/tax.js';
 import { useBudget } from '../hooks/useBudget.jsx';
@@ -21,6 +22,7 @@ function Advice({ advice, ratePct }) {
       </>
     );
   }
+  if (advice.roomRemaining > 1 && advice.marginalRate < 0.0001) return "Contributing more wouldn't lower your tax.";
   if (advice.roomRemaining > 1) return "You're already at this bracket's threshold — additional room is saved at a lower marginal rate.";
   return "You've used your full estimated RRSP room.";
 }
@@ -29,8 +31,7 @@ export function RrspOptimizer() {
   const { tax, province } = useBudget();
   if (tax.gross <= 0) return null;
 
-  // Goes by the deductible total, since that's what has already lowered taxable income and used room.
-  const advice = rrspOptimalAdvice(tax.gross, tax.deductibleRrsp, province);
+  const advice = rrspOptimalAdvice(tax, province);
   const ratePct = `${(advice.marginalRate * 100).toFixed(1)}%`;
 
   const rateMath = [
@@ -42,14 +43,17 @@ export function RrspOptimizer() {
     `min(${dollars(tax.gross)} × ${ROOM_PCT}, ${money(RRSP_2026.dollarLimit)}) = ${money(advice.room)}`,
     'Ignores prior-year carry-forward room — check CRA My Account for your real figure.',
   ];
-  const remainingMath = [`Room ${money(advice.room)} − contributions ${money(tax.deductibleRrsp)} = ${money(advice.roomRemaining)}`];
+  const remainingMath = [`Room ${money(advice.room)} − contributions ${money(tax.totalRrsp)} = ${money(advice.roomRemaining)}`];
 
   return (
-    <div className="mt-3 mb-4 rounded border border-line px-3 py-2.5 text-sm">
+    <details className="group mt-3 mb-4 rounded border border-line px-3 py-2.5 text-sm">
+      <summary className="flex list-none items-center gap-2 group-open:mb-2 [&::-webkit-details-marker]:hidden">
+        <span className="transition-transform group-open:rotate-90"><ChevronRight /></span>Your tax rate and RRSP room
+      </summary>
       <Row label="Your marginal rate"><CalcNumber byProvince math={rateMath}>{ratePct}</CalcNumber></Row>
       <Row label="Estimated RRSP room"><CalcNumber math={roomMath}>{money(advice.room)}</CalcNumber></Row>
       <Row label="Room remaining"><CalcNumber math={remainingMath}>{money(advice.roomRemaining)}</CalcNumber></Row>
       <p className="mt-2 mb-0 text-muted"><Advice advice={advice} ratePct={ratePct} /></p>
-    </div>
+    </details>
   );
 }

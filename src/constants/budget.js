@@ -9,9 +9,10 @@ export const TAX_GROUP = { label: 'Taxes, CPP & EI', color: '#64748b' };
 
 // What the tax estimate covers, by province code.
 export const TAX_NOTES = {
-  default: 'CPP, CPP2 and EI.',
-  ON: "CPP, CPP2 and EI. Leaves out Ontario's health premium (up to $900 a year).",
-  QC: 'QPP, QPP2, EI and QPIP.',
+  default: 'CPP, CPP2 and EI. Leaves out low-income tax breaks from your province or territory.',
+  BC: 'CPP, CPP2 and EI.',
+  ON: "CPP, CPP2, EI and Ontario's health premium.",
+  QC: 'QPP, QPP2, EI and QPIP. Leaves out low-income tax breaks from your province.',
 };
 
 // Recommended savings rate by gross income tier (wildandfreetools.com salary breakdown guide).
@@ -39,6 +40,9 @@ export const PERIODS = {
 };
 
 export const TIME_BASES = { work: 'Work days', calendar: 'Calendar days' };
+
+// How often an RRSP contribution can be entered, by key of PERIODS.
+export const RRSP_PERIODS = { year: 'Annual', month: 'Monthly', biweek: 'Every 2 weeks' };
 
 export const CHART_DETAILS = { category: 'By category', sub: 'By sub-segment' };
 
@@ -102,9 +106,8 @@ export const DEFAULT_TEMPLATES = {
 
 // Ways to pick an RRSP contribution; see maxRrspContribution in domain/tax.js.
 export const RRSP_STRATEGIES = [
-  { value: 'maxSavings', label: 'Maximum total tax saved', hint: 'contribute until an extra dollar saves no tax (capped at room)' },
+  { value: 'maxSavings', label: 'Maximum total tax saved', hint: 'use your full estimated RRSP room, or stop sooner if extra dollars save no tax' },
   { value: 'fillBracket', label: 'Fill the current tax bracket', hint: 'keep the per-dollar savings rate at your top marginal rate' },
-  { value: 'fullRoom', label: 'Maximum contribution', hint: 'use your full estimated RRSP room' },
 ];
 
 // Limits on an employer's RRSP match; see employerMatchAmount in domain/tax.js.
@@ -118,8 +121,9 @@ export const STARTER_TEMPLATE = '50/30/20 Budget';
 
 // A new user's budget, and every field that gets saved.
 export const DEFAULT_BUDGET = {
-  salary: 125000,
-  rrspContribution: 0,
+  salary: 65000,
+  rrspContribution: 0, // per year, whatever rrspPeriod is
+  rrspPeriod: 'year', // a key of RRSP_PERIODS: how the contribution is typed in
   segments: null, // null until the user changes something; STARTER_TEMPLATE is shown meanwhile
   taxesEnabled: true, // the "what if I didn't pay this" switch for the whole TAX_GROUP
   // See employerMatchAmount and computeTax in domain/tax.js.
@@ -131,7 +135,7 @@ export const DEFAULT_BUDGET = {
     reducesNet: false, // the employer's money by default, so it doesn't lower net cash
     deductible: true, // counts toward the RRSP deduction by default
   },
-  currentPeriod: 'month',
+  currentPeriod: 'year',
   timeBasis: 'work', // 'work' | 'calendar'
   sliceVisibility: {}, // pie slice label -> shown or hidden
   chartDetail: 'category', // 'category' = top-level segments, 'sub' = expand into sub-segments

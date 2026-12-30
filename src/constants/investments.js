@@ -5,6 +5,8 @@ export const DEFAULT_OPTIONS = {
   b: { start: 0, monthly: 250, years: 10, returnType: 'range', rate: 5, low: 3, expected: 7, high: 10 },
 };
 
+export const MAX_YEARS = 60;
+
 /** What each scenario is called in the summaries. */
 export const SCENARIO_WORDS = { guaranteed: 'guaranteed', low: 'pessimistic', expected: 'expected', high: 'optimistic' };
 

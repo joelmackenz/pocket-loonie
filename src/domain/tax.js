@@ -35,6 +35,12 @@ export function provinceData(code, overrides) {
     cpp: { ...TAX_2026.cpp, ...base.cpp },
     ei: { ...TAX_2026.ei, ...base.ei },
     qpip: base.qpip ?? { rate: 0, maxInsurable: 0 },
+    employment: base.employment ?? 0,
+    creditsPayroll: base.creditsPayroll ?? true,
+    workerDeduction: base.workerDeduction ?? { rate: 0, max: 0 },
+    surtax: base.surtax ?? [],
+    relief: base.relief ?? { max: 0, shareOfPay: 0, from: 0, rate: 0 },
+    healthPremium: base.healthPremium ?? [],
   };
 }
 
@@ -62,24 +68,59 @@ export function progressiveTax(income, brackets) {
   return tax;
 }
 
-// Tax after the (non-refundable) Basic Personal Amount credit. The federal one also applies
-// Quebec's abatement. Every calculation below goes through these two.
-export function federalTaxOn(income, prov) {
-  const { federal } = TAX_2026;
-  return Math.max(0, progressiveTax(income, federal.brackets) - federal.bpa * federal.creditRate) * (1 - prov.federalAbatement);
-}
-
-export function provincialTaxOn(income, prov) {
-  return Math.max(0, progressiveTax(income, prov.brackets) - prov.bpa * prov.creditRate);
-}
-
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
 
-// Estimated RRSP room for a salary, ignoring unused room from past years.
+// CPP and EI on a salary (QPP, EI and QPIP in Quebec), and how they lower income tax: the enhanced
+// part of CPP comes off taxable income, and the rest earns a credit along with EI.
+export function payrollOn(salary, { cpp, ei, qpip }) {
+  const pensionable = clamp(salary - cpp.exemption, 0, cpp.ympe - cpp.exemption);
+  const cppTotal = pensionable * cpp.rate + clamp(salary - cpp.ympe, 0, cpp.cpp2Ceiling - cpp.ympe) * cpp.cpp2Rate;
+  const baseCpp = pensionable * cpp.baseRate;
+  const eiTotal = Math.min(Math.min(salary, ei.maxInsurable) * ei.rate, ei.maxPremium) + Math.min(salary, qpip.maxInsurable) * qpip.rate;
+  return { salary, cpp: cppTotal, ei: eiTotal, enhancedCpp: cppTotal - baseCpp, credited: baseCpp + eiTotal };
+}
+
+// ---------- Income tax ----------
+// `income` is taxable income and `pay` is payrollOn() for the salary behind it. Every calculation
+// below goes through federalTaxOn and provincialPartsOn, so none can drift from the others.
+export function federalCreditsOn(pay) {
+  const { federal } = TAX_2026;
+  return federal.bpa + pay.credited + Math.min(federal.employment, pay.salary);
+}
+
+function federalTaxOn(income, prov, pay) {
+  const { federal } = TAX_2026;
+  return Math.max(0, progressiveTax(income, federal.brackets) - federalCreditsOn(pay) * federal.creditRate) * (1 - prov.federalAbatement);
+}
+
+function workerDeductionOn(prov, pay) {
+  return Math.min(pay.salary * prov.workerDeduction.rate, prov.workerDeduction.max);
+}
+
+// Provincial tax in the steps it's worked out in: basic + surtax − relief = incomeTax, then the
+// health premium, which is charged separately.
+function provincialPartsOn(income, prov, pay) {
+  const taxable = Math.max(0, income - workerDeductionOn(prov, pay));
+  const credits = prov.bpa + (prov.creditsPayroll ? pay.credited : 0) + Math.min(prov.employment, pay.salary);
+  const basic = Math.max(0, progressiveTax(taxable, prov.brackets) - credits * prov.creditRate);
+  const surtax = prov.surtax.reduce((sum, { over, rate }) => sum + Math.max(0, basic - over) * rate, 0);
+  const { max, shareOfPay, from, rate } = prov.relief;
+  const offered = Math.min(max, pay.salary * shareOfPay) - Math.max(0, income - from) * rate;
+  const relief = clamp(offered, 0, basic + surtax);
+  const premium = prov.healthPremium.reduce((sum, step) => sum + clamp((income - step.over) * step.rate, 0, step.max), 0);
+  return { taxable, credits, basic, surtax, relief, premium, incomeTax: basic + surtax - relief };
+}
+
+function incomeTaxOn(income, prov, pay) {
+  const { incomeTax, premium } = provincialPartsOn(income, prov, pay);
+  return federalTaxOn(income, prov, pay) + incomeTax + premium;
+}
+
+// Estimated RRSP room for a salary, to the cent, ignoring unused room from past years.
 export function rrspRoom(salary) {
-  return Math.min(salary * RRSP_2026.rate, RRSP_2026.dollarLimit);
+  return Math.round(Math.min(salary * RRSP_2026.rate, RRSP_2026.dollarLimit) * 100) / 100;
 }
 
 // Dollar value of an employer RRSP match on the employee's own contribution.
@@ -131,33 +172,35 @@ export function computeTax(salary, enabled = {}, rrspContribution = 0, employerM
   const matchReducesNet = !!employerMatch.reducesNet;
   const totalRrsp = rrsp + match;
   const prov = province || provinceData(TAX_2026.defaultProvince);
-  const { cpp, ei, qpip } = prov;
+  const pay = payrollOn(s, prov);
 
   const deductibleRrsp = rrsp + (matchDeductible ? match : 0);
-  const taxableIncome = Math.max(0, s - deductibleRrsp);
+  const taxableWithoutRrsp = s - pay.enhancedCpp;
+  const taxableIncome = Math.max(0, taxableWithoutRrsp - deductibleRrsp);
 
-  const federalTax = on.federal ? federalTaxOn(taxableIncome, prov) : 0;
-  const provincialTax = on.provincial ? provincialTaxOn(taxableIncome, prov) : 0;
-
-  const federalTaxNoRrsp = on.federal ? federalTaxOn(s, prov) : 0;
-  const provincialTaxNoRrsp = on.provincial ? provincialTaxOn(s, prov) : 0;
-  const rrspTaxSavings = federalTaxNoRrsp + provincialTaxNoRrsp - (federalTax + provincialTax);
-
-  const cppBase = clamp(s - cpp.exemption, 0, cpp.ympe - cpp.exemption) * cpp.rate;
-  const cpp2 = clamp(s - cpp.ympe, 0, cpp.cpp2Ceiling - cpp.ympe) * cpp.cpp2Rate;
-  const cppTotal = on.cpp ? cppBase + cpp2 : 0;
-
-  const eiPremium = on.ei
-    ? Math.min(Math.min(s, ei.maxInsurable) * ei.rate, ei.maxPremium) + Math.min(s, qpip.maxInsurable) * qpip.rate
-    : 0;
-
+  const taxesOn = (income) => {
+    const parts = provincialPartsOn(income, prov, pay);
+    return {
+      parts,
+      federalTax: on.federal ? federalTaxOn(income, prov, pay) : 0,
+      provincialTax: on.provincial ? parts.incomeTax + parts.premium : 0,
+    };
+  };
+  const { parts, federalTax, provincialTax } = taxesOn(taxableIncome);
   const totalTax = federalTax + provincialTax;
+  const withoutRrsp = taxesOn(taxableWithoutRrsp);
+  const rrspTaxSavings = withoutRrsp.federalTax + withoutRrsp.provincialTax - totalTax;
+
+  const cppTotal = on.cpp ? pay.cpp : 0;
+  const eiPremium = on.ei ? pay.ei : 0;
   const totalDeductions = totalTax + cppTotal + eiPremium;
-  const net = s - totalDeductions - rrsp - (matchReducesNet ? match : 0);
+  const left = s - totalDeductions - rrsp - (matchReducesNet ? match : 0);
 
   return {
     gross: s,
+    payroll: pay,
     taxableIncome,
+    provincialParts: parts,
     federalTax,
     provincialTax,
     totalTax,
@@ -170,7 +213,8 @@ export function computeTax(salary, enabled = {}, rrspContribution = 0, employerM
     totalRrsp,
     deductibleRrsp, // your contribution, plus the match when it's deductible
     rrspTaxSavings,
-    net,
+    net: Math.max(0, left),
+    shortfall: Math.max(0, -left), // how much more goes into the RRSP than the pay can cover
     effectiveRate: s ? totalDeductions / s : 0,
   };
 }
@@ -193,76 +237,83 @@ export function explainProgressiveTax(income, brackets) {
   return lines;
 }
 
-// Combined federal+provincial tax on a taxable income, after the (non-refundable) Basic
-// Personal Amount credit — i.e. exactly what computeTax charges. The marginal-rate and
-// RRSP-savings helpers below derive everything from this so they can't drift from the real
-// calc. `province` is resolved provincial data (defaults to the default province).
-export function taxAfterCredits(income, province) {
-  const prov = province || provinceData(TAX_2026.defaultProvince);
-  return federalTaxOn(income, prov) + provincialTaxOn(income, prov);
+// ---------- RRSP guidance ----------
+// The largest value from 0 to `hi` that passes `test`, which has to pass up to some point only.
+function largest(test, hi) {
+  let lo = 0;
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2;
+    if (test(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
 }
 
-// Yearly tax saved by deducting `contribution` from `income`.
-export function taxSavedBy(contribution, income, province) {
-  return taxAfterCredits(income, province) - taxAfterCredits(income - contribution, province);
+// The tax rate on the last dollar of taxable income. Leaves out Ontario's health premium, which
+// comes in short, steep steps that aren't part of anyone's tax bracket.
+function marginalRate(income, prov, pay) {
+  const step = Math.min(0.01, income);
+  if (step <= 0) return { federal: 0, provincial: 0, combined: 0 };
+  const federal = (federalTaxOn(income, prov, pay) - federalTaxOn(income - step, prov, pay)) / step;
+  const provincial = (provincialPartsOn(income, prov, pay).incomeTax - provincialPartsOn(income - step, prov, pay).incomeTax) / step;
+  return { federal, provincial, combined: federal + provincial };
 }
 
-// The combined federal+provincial marginal rate that applies to the next dollar of taxable
-// income. Each jurisdiction's rate is 0 below its BPA: the credit fully offsets bracket tax
-// there, so a dollar of income (or RRSP deduction) in that band changes tax by nothing. This
-// relies on creditRate == lowest-bracket rate (true for the built-in data), which makes the
-// break-even income == the BPA.
-export function marginalRate(taxableIncome, province) {
-  const { federal } = TAX_2026;
-  const prov = province || provinceData(TAX_2026.defaultProvince);
-  const fedRate = taxableIncome <= federal.bpa
-    ? 0
-    : (federal.brackets.find((b) => taxableIncome <= b.upTo) || federal.brackets[federal.brackets.length - 1]).rate * (1 - prov.federalAbatement);
-  const provRate = taxableIncome <= prov.bpa
-    ? 0
-    : (prov.brackets.find((b) => taxableIncome <= b.upTo) || prov.brackets[prov.brackets.length - 1]).rate;
-  return { federal: fedRate, provincial: provRate, combined: fedRate + provRate };
+const RATE_NOISE = 1e-6; // rates closer than this are the same rate
+
+// Taxable incomes below `income` where the marginal rate changes, nearest first.
+function rateChangesBelow(income, prov, pay) {
+  const { relief } = prov;
+  const partsOn = (x) => provincialPartsOn(x, prov, pay);
+  const points = [
+    ...TAX_2026.federal.brackets.map((b) => b.upTo),
+    ...prov.brackets.map((b) => b.upTo + workerDeductionOn(prov, pay)),
+    // Where credits stop covering all of the tax, and where each surtax starts.
+    largest((x) => federalTaxOn(x, prov, pay) <= 0, income),
+    largest((x) => partsOn(x).incomeTax <= 0, income),
+    ...prov.surtax.map(({ over }) => largest((x) => partsOn(x).basic <= over, income)),
+    relief.from,
+    relief.from + Math.min(relief.max, pay.salary * relief.shareOfPay) / relief.rate,
+  ];
+  return [...new Set(points)].filter((x) => x > 0 && x < income - 0.01).sort((a, b) => b - a);
 }
 
-// Federal+provincial rate-change points below `taxableIncome`, nearest first — where the
-// combined marginal rate steps down as taxable income decreases. Includes each BPA, since the
-// rate drops to 0 below it (see marginalRate), not just the bracket boundaries.
-export function bracketBreakpointsBelow(taxableIncome, province) {
-  const { federal } = TAX_2026;
-  const prov = province || provinceData(TAX_2026.defaultProvince);
-  const all = [...federal.brackets, ...prov.brackets]
-    .map((b) => b.upTo)
-    .concat(federal.bpa, prov.bpa)
-    .filter((v) => v !== Infinity && v < taxableIncome);
-  return [...new Set(all)].sort((a, b) => b - a);
+// How much of `income` can be deducted before a dollar saves less than the first one does.
+function amountAtTopRate(income, prov, pay) {
+  const rate = marginalRate(income, prov, pay).combined;
+  if (rate < RATE_NOISE) return 0;
+  const isLower = (x) => marginalRate(x, prov, pay).combined < rate - RATE_NOISE;
+  return income - (rateChangesBelow(income, prov, pay).find(isLower) ?? 0);
 }
 
-// Splits `contribution` wherever it crosses into a lower bracket: [{ amount, rate }, ...], in the
-// order the dollars come off `income`.
-export function contributionSlices(contribution, income, province) {
+// Splits an RRSP contribution on a salary wherever it starts saving at a different rate:
+// [{ amount, rate }, ...], in the order the dollars come off.
+export function contributionSlices(contribution, salary, prov) {
+  const pay = payrollOn(salary, prov);
+  const income = salary - pay.enhancedCpp;
   const after = income - contribution;
-  const edges = [income, ...bracketBreakpointsBelow(income, province).filter((edge) => edge > after), after];
-  return edges.slice(0, -1).map((top, i) => ({ amount: top - edges[i + 1], rate: marginalRate(top, province).combined }));
+  const edges = [income, ...rateChangesBelow(income, prov, pay).filter((edge) => edge > after), after];
+  const slices = [];
+  edges.slice(0, -1).forEach((top, i) => {
+    const amount = top - edges[i + 1];
+    const rate = marginalRate(top, prov, pay).combined;
+    const last = slices.at(-1);
+    if (last && Math.abs(last.rate - rate) < RATE_NOISE) last.amount += amount;
+    else slices.push({ amount, rate });
+  });
+  return slices;
 }
 
-// RRSP "fill the bracket" guidance: a contribution reduces taxable income from the top, so
-// it's worth the *current* marginal rate only until taxable income crosses the next bracket
-// boundary down — past that, further contributions save at a lower rate. This is the same
-// logic as the RRSP strategies screen's deduction-timing tip (taxoptimize.ca): a contribution's value depends
-// on the marginal rate it displaces, so "filling" the current bracket first maximizes the
-// average rate of the deduction. `province` is resolved provincial data.
-export function rrspOptimalAdvice(salary, currentContribution, province) {
-  const s = Math.max(0, Number(salary) || 0);
-  const contributed = Math.max(0, Number(currentContribution) || 0);
-  const prov = province || provinceData(TAX_2026.defaultProvince);
-  const room = rrspRoom(s);
-  const roomRemaining = Math.max(0, room - contributed);
-  const taxableIncome = Math.max(0, s - contributed);
-
-  const rate = marginalRate(taxableIncome, prov);
-  const [nextBreakpoint = 0] = bracketBreakpointsBelow(taxableIncome, prov);
-  const amountAtCurrentRate = Math.max(0, taxableIncome - nextBreakpoint);
-  const recommendedTopUp = Math.min(amountAtCurrentRate, roomRemaining);
+// RRSP "fill the bracket" guidance for a computeTax() result: a contribution comes off the top of
+// taxable income, so it saves the current marginal rate only until income drops into the next
+// bracket down. Same logic as the RRSP strategies screen (taxoptimize.ca).
+export function rrspOptimalAdvice(tax, prov) {
+  const { payroll: pay, taxableIncome } = tax;
+  const room = rrspRoom(tax.gross);
+  // An employer match uses up room whether or not it's deductible.
+  const roomRemaining = Math.max(0, room - tax.totalRrsp);
+  const rate = marginalRate(taxableIncome, prov, pay);
+  const recommendedTopUp = Math.min(amountAtTopRate(taxableIncome, prov, pay), roomRemaining);
 
   return {
     room,
@@ -270,56 +321,31 @@ export function rrspOptimalAdvice(salary, currentContribution, province) {
     marginalRate: rate.combined,
     marginalRateFederal: rate.federal,
     marginalRateProvincial: rate.provincial,
-    amountAtCurrentRate,
     recommendedTopUp,
-    // Exact tax difference rather than topUp × rate, so it stays correct even if the top-up
-    // spans a bracket boundary and/or the BPA's 0% band.
-    estimatedSavingsOnTopUp: taxSavedBy(recommendedTopUp, taxableIncome, prov),
+    // The exact tax difference rather than topUp × rate, so it includes Ontario's health premium.
+    estimatedSavingsOnTopUp: incomeTaxOn(taxableIncome, prov, pay) - incomeTaxOn(taxableIncome - recommendedTopUp, prov, pay),
   };
 }
 
-// Suggests an employee RRSP contribution under one of three strategies, all bounded by the
+// Suggests an employee RRSP contribution under one of two strategies, both bounded by the
 // estimated RRSP room (which an employer match also consumes, so own + match <= room):
-//   'fullRoom'    — contribute as much as room allows.
-//   'maxSavings'  — contribute until an extra deductible dollar saves no tax (taxable income
-//                   reaches the lower BPA), capped at room. Captures the most total tax saved.
-//   'fillBracket' — reduce taxable income only to the next rate-step below current gross,
-//                   keeping the per-dollar savings rate at the top marginal rate.
+//   'maxSavings'  — contribute until an extra deductible dollar saves no tax, capped at room.
+//   'fillBracket' — contribute only while each dollar saves at the top marginal rate.
 // `matchConfig` is the employer-match config (see employerMatchAmount); pass a disabled/empty
-// config when there's no match. `province` is resolved provincial data. Returns the
-// employee's own annual contribution.
-export function maxRrspContribution(salary, strategy, matchConfig = {}, province) {
+// config when there's no match. Returns the employee's own annual contribution, in whole dollars.
+export function maxRrspContribution(salary, strategy, matchConfig, prov) {
   const s = Math.max(0, Number(salary) || 0);
-  if (s <= 0) return 0;
-  const prov = province || provinceData(TAX_2026.defaultProvince);
+  const pay = payrollOn(s, prov);
+  const income = s - pay.enhancedCpp;
   const room = rrspRoom(s);
 
-  // Largest own contribution keeping own + employer match within `room`. own + match(own) is
-  // non-decreasing in own, so binary-search the ceiling.
-  const bisect = (predicate, hi) => {
-    let lo = 0;
-    for (let i = 0; i < 50; i++) {
-      const mid = (lo + hi) / 2;
-      if (predicate(mid)) lo = mid;
-      else hi = mid;
-    }
-    return lo;
-  };
-  const roomCap = bisect((own) => own + employerMatchAmount(s, own, matchConfig) <= room, room);
+  const deductible = strategy === 'maxSavings'
+    ? income - largest((x) => incomeTaxOn(x, prov, pay) <= 0, income)
+    : amountAtTopRate(income, prov, pay);
 
-  if (strategy === 'fullRoom') return Math.floor(roomCap);
-
-  // Own contribution bringing the *deductible* total (own + the match if it's deductible) to
-  // `targetDeductible`, i.e. taxable income down to `s - targetDeductible`, clamped to room.
-  const ownForDeductible = (targetDeductible) =>
-    bisect((own) => own + (matchConfig.deductible ? employerMatchAmount(s, own, matchConfig) : 0) <= targetDeductible, roomCap);
-
-  if (strategy === 'maxSavings') {
-    const minBpa = Math.min(TAX_2026.federal.bpa, prov.bpa);
-    return Math.floor(ownForDeductible(Math.max(0, s - minBpa)));
-  }
-
-  // 'fillBracket'
-  const [nextBreakpoint = 0] = bracketBreakpointsBelow(s, prov);
-  return Math.floor(ownForDeductible(Math.max(0, s - nextBreakpoint)));
+  const own = largest((x) => {
+    const match = employerMatchAmount(s, x, matchConfig);
+    return x + match <= room && x + (matchConfig.deductible ? match : 0) <= deductible;
+  }, room);
+  return Math.floor(own + 1e-6); // the search stops a hair under the limit
 }

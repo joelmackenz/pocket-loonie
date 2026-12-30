@@ -1,12 +1,13 @@
 // The bar at the top of every screen, with the main menu.
 import { ChevronDown } from 'lucide-react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { ROUTES } from '../constants/routes.js';
 import { setOnboardingDone } from '../data/onboarding.js';
 import { useBudget } from '../hooks/useBudget.jsx';
 import { AppearanceMenu } from './AppearanceMenu.jsx';
 import { Dropdown } from './Dropdown.jsx';
 import { ProvinceSelect } from './ProvinceSelect.jsx';
+import { ResetDialog } from './ResetDialog.jsx';
 
 const LINKS = [
   { route: ROUTES.dashboard, label: 'Dashboard' },
@@ -19,6 +20,7 @@ const LINKS = [
 export function SiteNav() {
   const menu = useRef(null);
   const { budget, updateProfile } = useBudget();
+  const [resetting, setResetting] = useState(false);
 
   function handleLink(route) {
     menu.current.open = false;
@@ -37,7 +39,11 @@ export function SiteNav() {
           <ProvinceSelect className="mb-0" id="menu-province" value={budget.province} onChange={(province) => updateProfile({ province })} />
         </li>
         <AppearanceMenu />
+        <li className="mt-2 border-t border-line pt-3">
+          <button type="button" className="btn-quiet w-full" onClick={() => { menu.current.open = false; setResetting(true); }}>Reset my data</button>
+        </li>
       </Dropdown>
+      {resetting && <ResetDialog onClose={() => setResetting(false)} />}
     </nav>
   );
 }

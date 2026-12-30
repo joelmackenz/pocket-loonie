@@ -1,9 +1,10 @@
 // ---------- Canadian tax constants for 2026 ----------
 // Sources: CRA 2026 rates page and T4127 (123rd ed.), KPMG 2026 tables (Sept 30, 2026) for the
-// basic personal amounts and Quebec, Revenu Québec / Retraite Québec for QPP and QPIP.
-// Assumptions: employment income only; claims only the Basic Personal Amount (no other credits);
-// ignores the high-income phase-outs of that amount (federal and Yukon >$181k, Manitoba >$200k)
-// and Ontario's health premium (up to $900/yr).
+// basic personal amounts and Quebec, Revenu Québec / Retraite Québec for QPP, QPIP and the
+// deduction for workers.
+// Assumptions: employment income only, with the credits every employee gets (Basic Personal
+// Amount, CPP, EI, employment); ignores the high-income phase-outs of the Basic Personal Amount
+// (federal and Yukon >$181k, Manitoba >$200k) and low-income tax breaks outside Ontario and BC.
 //
 // Federal tax, CPP and EI are national, so they live at the top level. Each province or
 // territory is one entry in the `provinces` map; Quebec's entry also overrides the pension
@@ -21,9 +22,11 @@ export const TAX_2026 = {
     ],
     bpa: 16452,       // Basic Personal Amount
     creditRate: 0.14, // credited at lowest bracket rate
+    employment: 1501, // Canada employment amount
   },
   cpp: {
     rate: 0.0595,
+    baseRate: 0.0495,   // this part earns a tax credit; the rest is deducted from income
     exemption: 3500,
     ympe: 74600,        // max pensionable earnings (basic CPP ceiling)
     cpp2Rate: 0.04,
@@ -65,6 +68,7 @@ export const TAX_2026 = {
       ],
       bpa: 13216,
       creditRate: 0.056,
+      relief: { max: 690, shareOfPay: 1, from: 25570, rate: 0.0356 }, // BC tax reduction
     },
     MB: {
       // Brackets frozen at 2024 levels (Manitoba Budget 2025); CRA's rates page still lists the unfrozen ones.
@@ -138,20 +142,27 @@ export const TAX_2026 = {
       creditRate: 0.04,
     },
     ON: {
-      // Surtax is folded into the brackets: 20% of basic tax over $5,818 starts at $94,902 of
-      // taxable income and another 36% over $7,446 at $111,810, given only the basic credit.
       name: 'Ontario',
       brackets: [
         { upTo: 53891, rate: 0.0505 },
-        { upTo: 94902, rate: 0.0915 },
-        { upTo: 107785, rate: 0.1098 },
-        { upTo: 111810, rate: 0.13392 },
-        { upTo: 150000, rate: 0.174096 },
-        { upTo: 220000, rate: 0.189696 },
-        { upTo: Infinity, rate: 0.205296 },
+        { upTo: 107785, rate: 0.0915 },
+        { upTo: 150000, rate: 0.1116 },
+        { upTo: 220000, rate: 0.1216 },
+        { upTo: Infinity, rate: 0.1316 },
       ],
       bpa: 12989,
       creditRate: 0.0505,
+      surtax: [{ over: 5818, rate: 0.2 }, { over: 7446, rate: 0.36 }], // charged on the tax itself, and they stack
+      // LIFT credit. It covers everything the separate Ontario tax reduction would for an employee.
+      relief: { max: 875, shareOfPay: 0.0505, from: 32500, rate: 0.05 },
+      // Each step adds `rate` of the taxable income over `over`, up to `max`.
+      healthPremium: [
+        { over: 20000, rate: 0.06, max: 300 },
+        { over: 36000, rate: 0.06, max: 150 },
+        { over: 48000, rate: 0.25, max: 150 },
+        { over: 72000, rate: 0.25, max: 150 },
+        { over: 200000, rate: 0.25, max: 150 },
+      ],
     },
     PE: {
       name: 'Prince Edward Island',
@@ -177,7 +188,9 @@ export const TAX_2026 = {
       bpa: 18952,
       creditRate: 0.14,
       federalAbatement: 0.165, // federal tax is reduced by this share for Quebec residents
-      cpp: { rate: 0.063 },    // QPP; same exemption, ceilings and second-tier rate as CPP
+      cpp: { rate: 0.063, baseRate: 0.053 }, // QPP; same exemption, ceilings and second-tier rate as CPP
+      creditsPayroll: false, // QPP, EI and QPIP are already built into Quebec's basic amount
+      workerDeduction: { rate: 0.06, max: 1450 },
       ei: { rate: 0.013, maxPremium: 895.7 },
       qpip: { rate: 0.0043, maxInsurable: 103000 }, // parental insurance, shown together with EI
     },
@@ -202,6 +215,7 @@ export const TAX_2026 = {
       ],
       bpa: 16452,
       creditRate: 0.064,
+      employment: 1501,
     },
   },
 };

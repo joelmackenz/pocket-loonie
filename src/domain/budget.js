@@ -1,5 +1,5 @@
 // Budget calculations: pure functions over the saved budget (see DEFAULT_BUDGET).
-import { DEFAULT_TEMPLATES, PERIODS, SAVINGS_BENCHMARKS, STARTER_TEMPLATE, TAX_GROUP, UNALLOCATED_COLOR } from '../constants/budget.js';
+import { DEFAULT_TEMPLATES, PERIODS, RRSP_PERIODS, SAVINGS_BENCHMARKS, STARTER_TEMPLATE, TAX_GROUP, UNALLOCATED_COLOR } from '../constants/budget.js';
 import { computeTax, employerMatchAmount, isProvince, provinceData } from './tax.js';
 
 /** The budget's province, including any rates the user edited. */
@@ -145,12 +145,24 @@ export function rrspReturnPct(t) {
 }
 
 // ---------- Saved or imported data ----------
+// Edited tax rates come from a file or storage, and malformed brackets would crash the tax math.
+function isOverride(override) {
+  const isAmount = (value) => Number.isFinite(value) && value >= 0;
+  const isBracket = (b) => b && isAmount(b.rate) && (b.upTo == null || isAmount(b.upTo) || b.upTo === Infinity);
+  if (!override || typeof override !== 'object') return false;
+  const { brackets, bpa, creditRate } = override;
+  return (brackets == null || (Array.isArray(brackets) && brackets.every(isBracket)))
+    && (bpa == null || isAmount(bpa))
+    && (creditRate == null || isAmount(creditRate));
+}
+
 /** `budget` with every valid field from `saved` copied over it; anything else is ignored. */
 export function mergeBudget(budget, saved) {
   const isObject = (value) => value && typeof value === 'object';
   const merged = { ...budget };
   if (saved.salary != null) merged.salary = saved.salary;
   if (saved.rrspContribution != null) merged.rrspContribution = saved.rrspContribution;
+  if (Object.hasOwn(RRSP_PERIODS, saved.rrspPeriod)) merged.rrspPeriod = saved.rrspPeriod;
   if (Array.isArray(saved.segments)) merged.segments = saved.segments;
   if (typeof saved.taxesEnabled === 'boolean') merged.taxesEnabled = saved.taxesEnabled;
   if (isObject(saved.employerMatch)) merged.employerMatch = { ...budget.employerMatch, ...saved.employerMatch };
@@ -159,6 +171,10 @@ export function mergeBudget(budget, saved) {
   if (isObject(saved.sliceVisibility)) merged.sliceVisibility = saved.sliceVisibility;
   if (['category', 'sub'].includes(saved.chartDetail)) merged.chartDetail = saved.chartDetail;
   if (isProvince(saved.province)) merged.province = saved.province;
-  if (isObject(saved.provinceOverrides)) merged.provinceOverrides = saved.provinceOverrides;
+  if (isObject(saved.provinceOverrides)) {
+    merged.provinceOverrides = Object.fromEntries(
+      Object.entries(saved.provinceOverrides).filter(([code, override]) => isProvince(code) && isOverride(override)),
+    );
+  }
   return merged;
 }

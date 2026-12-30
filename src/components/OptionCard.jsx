@@ -1,5 +1,5 @@
 // One savings option on the investment planner: its inputs, and what it could grow into.
-import { OPTION_COLORS, RETURN_TYPES, SCENARIO_WORDS } from '../constants/investments.js';
+import { MAX_YEARS, OPTION_COLORS, RETURN_TYPES, SCENARIO_WORDS } from '../constants/investments.js';
 import { bestScenario, scenarios } from '../domain/investments.js';
 import { dollars } from '../utils/format.js';
 import { CalcNumber } from './CalcNumber.jsx';
@@ -49,9 +49,9 @@ function RangeSummary({ option }) {
 /** `id` is 'a' or 'b', `note` goes under the monthly field, and `onChange` gets the changed fields. */
 export function OptionCard({ id, option, note, onChange }) {
   const guaranteed = option.returnType === 'guaranteed';
-  const field = (name) => ({
+  const field = (name, max = Infinity) => ({
     value: option[name],
-    onChange: (typed) => onChange({ [name]: Math.max(0, Number(typed) || 0) }),
+    onChange: (typed) => onChange({ [name]: Math.min(max, Math.max(0, Number(typed) || 0)) }),
   });
   const rate = { min: 0, step: 0.1 };
 
@@ -64,7 +64,7 @@ export function OptionCard({ id, option, note, onChange }) {
       <label>Starting amount<MoneyInput step="100" {...field('start')} /></label>
       <label>Monthly contribution<MoneyInput step="50" {...field('monthly')} /></label>
       {note && <small className="-mt-1.5 mb-2.5 block text-muted">{note}</small>}
-      <label>Time horizon (years)<NumberInput min="1" max="60" step="1" {...field('years')} /></label>
+      <label>Time horizon (years)<NumberInput min="1" max={MAX_YEARS} step="1" {...field('years', MAX_YEARS)} /></label>
 
       <Tabs className="mb-3" label="Kind of return" options={RETURN_TYPES} value={option.returnType} onChange={(returnType) => onChange({ returnType })} />
       {guaranteed ? (

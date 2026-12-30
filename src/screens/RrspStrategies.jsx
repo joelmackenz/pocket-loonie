@@ -7,27 +7,27 @@ import { LINKS } from '../constants/links.js';
 import { ROUTES } from '../constants/routes.js';
 import { RRSP_2026 } from '../constants/tax-2026.js';
 import { EXAMPLE_CONTRIBUTION, EXAMPLE_HIGH_INCOME, EXAMPLE_LOW_INCOME, EXAMPLE_SALARY } from '../constants/tips.js';
-import { contributionSlices, federalTaxOn, provincialTaxOn, taxAfterCredits, taxSavedBy } from '../domain/tax.js';
+import { computeTax, contributionSlices } from '../domain/tax.js';
 import { useBudget } from '../hooks/useBudget.jsx';
 import { dollars } from '../utils/format.js';
-
-const REDUCED_INCOME = EXAMPLE_SALARY - EXAMPLE_CONTRIBUTION;
 
 const Calc = ({ children }) => <CalcNumber byProvince>{children}</CalcNumber>;
 
 /** The yearly tax saved by the example contribution at this income. */
 function Saved({ income, share = 1 }) {
   const { province } = useBudget();
-  return <Calc>{dollars(taxSavedBy(EXAMPLE_CONTRIBUTION, income, province) / share)}</Calc>;
+  return <Calc>{dollars(computeTax(income, {}, EXAMPLE_CONTRIBUTION, {}, province).rrspTaxSavings / share)}</Calc>;
 }
 
-function TaxRow({ label, taxOn }) {
+// One figure from computeTax, for the example salary without and with the example contribution.
+function TaxRow({ label, field }) {
   const { province } = useBudget();
   return (
     <tr>
       <td>{label}</td>
-      <td><Calc>{dollars(taxOn(EXAMPLE_SALARY, province))}</Calc></td>
-      <td><Calc>{dollars(taxOn(REDUCED_INCOME, province))}</Calc></td>
+      {[0, EXAMPLE_CONTRIBUTION].map((contribution) => (
+        <td key={contribution}><Calc>{dollars(computeTax(EXAMPLE_SALARY, {}, contribution, {}, province)[field])}</Calc></td>
+      ))}
     </tr>
   );
 }
@@ -112,10 +112,10 @@ export function RrspStrategies() {
         <table className="w-full">
           <thead><tr><th /><th>Without RRSP</th><th>With RRSP</th></tr></thead>
           <tbody>
-            <tr><td>Taxable income</td><td>{dollars(EXAMPLE_SALARY)}</td><td>{dollars(REDUCED_INCOME)}</td></tr>
-            <TaxRow label="Federal tax" taxOn={federalTaxOn} />
-            <TaxRow label={<><ProvinceName /> tax</>} taxOn={provincialTaxOn} />
-            <TaxRow label={<strong>Total tax</strong>} taxOn={taxAfterCredits} />
+            <TaxRow label="Taxable income, after part of your pension contributions" field="taxableIncome" />
+            <TaxRow label="Federal tax" field="federalTax" />
+            <TaxRow label={<><ProvinceName /> tax</>} field="provincialTax" />
+            <TaxRow label={<strong>Total tax</strong>} field="totalTax" />
           </tbody>
         </table>
         <p>

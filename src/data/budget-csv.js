@@ -10,9 +10,10 @@ function csvCell(val) {
 export function budgetToCsv(budget) {
   const { employerMatch } = budget;
   const rows = [
-    ['type', 'name', 'color', 'value', 'expanded'],
+    ['type', 'name', 'color', 'value', 'expanded', 'category'],
     ['setting', 'salary', '', budget.salary, ''],
     ['setting', 'rrspContribution', '', budget.rrspContribution, ''],
+    ['setting', 'rrspPeriod', '', budget.rrspPeriod, ''],
     ['setting', 'period', '', budget.currentPeriod, ''],
     ['setting', 'timeBasis', '', budget.timeBasis, ''],
     ['setting', 'taxesEnabled', '', budget.taxesEnabled, ''],
@@ -27,7 +28,7 @@ export function budgetToCsv(budget) {
     ['setting', 'employerMatchDeductible', '', employerMatch.deductible, ''],
   ];
   budget.segments.forEach((seg) => {
-    rows.push(['segment', seg.name, seg.color, segmentAmount(seg), seg.expanded ? 'true' : '']);
+    rows.push(['segment', seg.name, seg.color, segmentAmount(seg), seg.expanded ? 'true' : '', seg.category]);
     (seg.subsegments || []).forEach((sub) => {
       rows.push(['sub', sub.name, sub.color, sub.amount, '']);
     });
@@ -63,6 +64,7 @@ function parseCSVText(text) {
 const SETTINGS = {
   salary: (budget, value) => { budget.salary = value; },
   rrspContribution: (budget, value) => { budget.rrspContribution = value; },
+  rrspPeriod: (budget, value) => { budget.rrspPeriod = value; },
   period: (budget, value) => { budget.currentPeriod = value; },
   timeBasis: (budget, value) => { budget.timeBasis = value; },
   taxesEnabled: (budget, value) => { budget.taxesEnabled = value === 'true'; },
@@ -86,12 +88,12 @@ export function csvToBudget(text) {
 
   const budget = { segments: [], sliceVisibility: {}, employerMatch: {} };
   let currentSeg = null;
-  rows.forEach(([type, name, rawColor, value]) => {
+  rows.forEach(([type, name, rawColor, value, , category = '']) => {
     const color = /^#[0-9a-f]{6}$/i.test(rawColor) ? rawColor : UNALLOCATED_COLOR;
     if (type === 'setting') {
       if (Object.hasOwn(SETTINGS, name)) SETTINGS[name](budget, value);
     } else if (type === 'segment') {
-      currentSeg = { name, color, amount: Number(value) || 0, expanded: false, subsegments: [] };
+      currentSeg = { name, color, category, amount: Number(value) || 0, expanded: false, subsegments: [] };
       budget.segments.push(currentSeg);
     } else if (type === 'sub' && currentSeg) {
       currentSeg.subsegments.push({ name, color, amount: Number(value) || 0 });

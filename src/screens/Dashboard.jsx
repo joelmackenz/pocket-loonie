@@ -7,9 +7,11 @@ import { SegmentEditor } from '../components/SegmentEditor.jsx';
 import { Sources } from '../components/Sources.jsx';
 import { Tabs } from '../components/Tab.jsx';
 import { TemplatePicker } from '../components/TemplatePicker.jsx';
+import { InfoTip } from '../components/Tooltip.jsx';
 import { CHART_DETAILS, PERIODS } from '../constants/budget.js';
 import { LINKS } from '../constants/links.js';
 import { ROUTES } from '../constants/routes.js';
+import { SAVE_DATA_TIP } from '../constants/tips.js';
 import { budgetToCsv } from '../data/budget-csv.js';
 import { allocated, periodDivisor } from '../domain/budget.js';
 import { useBudget } from '../hooks/useBudget.jsx';
@@ -66,10 +68,11 @@ export function Dashboard() {
         <Sources links={[LINKS.savingsGuide]} />
       </section>
 
-      <div className="mt-8 pb-4 text-center">
-        <button type="button" className="btn-quiet text-sm" onClick={() => download('pocket-loonie.csv', budgetToCsv(budget), 'text/csv')}>
-          Save data (CSV)
+      <div className="mt-8 flex items-center justify-center gap-1 pb-4">
+        <button type="button" onClick={() => download('pocket-loonie.csv', budgetToCsv(budget), 'text/csv')}>
+          Save data
         </button>
+        <InfoTip label="What Save data does" lines={SAVE_DATA_TIP} />
       </div>
     </BudgetPage>
   );

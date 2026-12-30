@@ -20,12 +20,15 @@ export const AppStorage = {
     }
   },
 
+  // Storage can be full or blocked, so this announces how it went and App.jsx warns the user.
   setItem(key, value) {
+    let saved = true;
     try {
       localStorage.setItem(key, value);
     } catch {
-      /* quota or file:// restriction — silently skip */
+      saved = false;
     }
+    dispatchEvent(new CustomEvent('app-save', { detail: { key, saved } }));
   },
 
   remove(key) {
