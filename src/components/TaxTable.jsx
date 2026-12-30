@@ -1,0 +1,126 @@
+// Gross salary to take-home pay for the selected period, with the math behind each number.
+import { PERIODS, TAX_GROUP } from '../constants/budget.js';
+import { TAX_2026 } from '../constants/tax-2026.js';
+import { periodDivisor, rrspReturnPct } from '../domain/budget.js';
+import { explainProgressiveTax } from '../domain/tax.js';
+import { useBudget } from '../hooks/useBudget.jsx';
+import { money, pct1 } from '../utils/format.js';
+import { CalcNumber } from './CalcNumber.jsx';
+
+const percent = (rate, digits) => `${(rate * 100).toFixed(digits)}%`;
+const exact = (n) => `$${n.toFixed(0)}`;
+
+// Each of these explains one number, from the same figures and brackets the calculation used.
+function explainTaxes(tax, prov) {
+  const { federal } = TAX_2026;
+  const { cpp, ei, qpip } = prov;
+  const inQuebec = prov.code === 'QC';
+  const gross = exact(tax.gross);
+  return [
+    'Federal tax:',
+    ...explainProgressiveTax(tax.taxableIncome, federal.brackets),
+    `− BPA credit $${federal.bpa.toLocaleString()} × ${percent(federal.creditRate, 1)} = ${exact(federal.bpa * federal.creditRate)}${inQuebec ? `, − ${percent(prov.federalAbatement, 1)} Quebec abatement` : ''} → ${exact(tax.federalTax)}`,
+    `${prov.name} provincial tax:`,
+    ...explainProgressiveTax(tax.taxableIncome, prov.brackets),
+    `− BPA credit $${prov.bpa.toLocaleString()} × ${percent(prov.creditRate, 2)} = ${exact(prov.bpa * prov.creditRate)} → ${exact(tax.provincialTax)}`,
+    `${inQuebec ? 'QPP + QPP2' : 'CPP + CPP2'}: (min(${gross}, $${cpp.ympe.toLocaleString()}) − $${cpp.exemption.toLocaleString()}) × ${percent(cpp.rate, 2)} + ${inQuebec ? 'QPP2' : 'CPP2'} → ${exact(tax.cpp)}`,
+    `${inQuebec ? 'EI + QPIP' : 'EI'}: min(${gross}, $${ei.maxInsurable.toLocaleString()}) × ${percent(ei.rate, 2)} (cap $${ei.maxPremium.toLocaleString()})${inQuebec ? ` + min(${gross}, $${qpip.maxInsurable.toLocaleString()}) × ${percent(qpip.rate, 2)}` : ''} → ${exact(tax.ei)}`,
+    `Total = ${exact(tax.totalDeductions)}/yr`,
+  ];
+}
+
+function explainTotal(tax, prov) {
+  const [pension, insurance] = prov.code === 'QC' ? ['QPP', 'EI + QPIP'] : ['CPP', 'EI'];
+  return [
+    `Federal ${exact(tax.federalTax)} + ${prov.name} ${exact(tax.provincialTax)} + ${pension} ${exact(tax.cpp)} + ${insurance} ${exact(tax.ei)}`,
+    `= ${exact(tax.totalDeductions)}/yr (${pct1(tax.effectiveRate * 100)}% of gross)`,
+  ];
+}
+
+function explainNet(tax) {
+  const match = tax.matchReducesNet && tax.employerMatch > 0 ? ` − employer match ${exact(tax.employerMatch)}` : '';
+  return [
+    `Gross ${exact(tax.gross)} − deductions ${exact(tax.totalDeductions)} − RRSP ${exact(tax.rrspContribution)}${match}`,
+    `= ${exact(tax.net)}/yr`,
+  ];
+}
+
+function explainRrspSavings(tax, prov) {
+  return [
+    `Tax without RRSP deduction − tax with it (federal + ${prov.name})`,
+    `= ${exact(tax.rrspTaxSavings)}/yr saved`,
+    `This is a refund owed to you when you file your tax return — it isn't paid out per paycheck.`,
+  ];
+}
+
+function explainRrspReturn(tax) {
+  return [
+    `Tax savings ÷ deductible RRSP contributions`,
+    `${exact(tax.rrspTaxSavings)} ÷ ${exact(tax.deductibleRrsp)} = ${pct1(rrspReturnPct(tax))}%`,
+    `This is your effective return on each deductible RRSP dollar from tax savings alone — the higher this is, the more valuable that contribution was for your bracket.`,
+  ];
+}
+
+function RrspRows({ tax, prov, amount }) {
+  return (
+    <>
+      <tr><td>RRSP contribution</td><td>−{amount(tax.rrspContribution)}</td></tr>
+      {tax.employerMatch > 0 && (
+        <>
+          <tr>
+            <td><small>↳ employer match (into RRSP)</small></td>
+            <td><small>{tax.matchReducesNet ? '−' : '+'}{amount(tax.employerMatch)}</small></td>
+          </tr>
+          <tr><td><small>Total RRSP contributions</small></td><td><small>{amount(tax.totalRrsp)}</small></td></tr>
+        </>
+      )}
+      <tr>
+        <td>
+          <small>
+            ↳ tax savings from RRSP{' '}
+            <span className="cursor-help border-b border-dotted border-muted italic" title="Not realized until you file your tax return">(refund, not yet realized)</span>
+          </small>
+        </td>
+        <td>
+          <small><CalcNumber byProvince math={explainRrspSavings(tax, prov)}>{amount(tax.rrspTaxSavings)}</CalcNumber></small>{' '}
+          <small className="ml-1 inline-block rounded-full bg-good/15 px-1.5 font-semibold text-good">
+            <CalcNumber byProvince math={explainRrspReturn(tax)}>{pct1(rrspReturnPct(tax))}%</CalcNumber>
+          </small>
+        </td>
+      </tr>
+    </>
+  );
+}
+
+export function TaxTable() {
+  const { budget, tax, province: prov, update } = useBudget();
+  const { taxesEnabled, currentPeriod } = budget;
+  const divisor = periodDivisor(budget);
+  const amount = (annual) => money(annual / divisor);
+
+  return (
+    <table className="figures w-full">
+      <tbody>
+        <tr><td>Gross salary</td><td>{amount(tax.gross)}</td></tr>
+        <tr className={taxesEnabled ? '' : '*:text-muted *:line-through'}>
+          <td>
+            <label className="mb-0 inline-flex items-center">
+              <input type="checkbox" checked={taxesEnabled} onChange={(e) => update({ taxesEnabled: e.target.checked })} />
+              {TAX_GROUP.label}
+            </label>
+          </td>
+          <td><CalcNumber byProvince math={explainTaxes(tax, prov)}>{taxesEnabled ? `−${amount(tax.totalDeductions)}` : '—'}</CalcNumber></td>
+        </tr>
+        <tr className="border-t-2 border-line font-bold">
+          <td>Total deductions ({pct1(tax.effectiveRate * 100)}%)</td>
+          <td><CalcNumber byProvince math={explainTotal(tax, prov)}>−{amount(tax.totalDeductions)}</CalcNumber></td>
+        </tr>
+        {tax.rrspContribution > 0 && <RrspRows tax={tax} prov={prov} amount={amount} />}
+        <tr className="font-bold text-good">
+          <td>Net take-home / <span className="period-name">{PERIODS[currentPeriod].label}</span></td>
+          <td><CalcNumber byProvince math={explainNet(tax)}>{amount(tax.net)}</CalcNumber></td>
+        </tr>
+      </tbody>
+    </table>
+  );
+}

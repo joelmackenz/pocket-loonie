@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Expo / React Native
+.expo/
+dist/
+web-build/
+*.orig.*
+.expo-shared/
+
+# Native
+ios/Pods/
+android/.gradle/
+android/app/build/
+*.keystore
+!debug.keystore
+
+# Env / secrets
+.env*.local
+.env
+
+# Logs
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+
+# Misc Windows shortcuts
+*.lnk
+graphify-out/
+
+# Local notes
+docs/
+HANDOFF.md
+todo-bugs.md
