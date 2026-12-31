@@ -21,6 +21,7 @@ function GrossSalary() {
     <div className="relative flex items-baseline gap-1 text-sm">
       <span className="font-light text-ink/60">Gross</span>
       <Dropdown
+        id="gross-menu"
         button={<span className="has-calc-tooltip cursor-pointer tabular-nums">{amount}</span>}
         label={`Change your gross salary: ${amount}`}
         className="static [&>summary]:rounded-none [&>summary]:bg-transparent [&>summary]:p-0"
