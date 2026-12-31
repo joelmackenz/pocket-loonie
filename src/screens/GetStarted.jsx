@@ -32,7 +32,7 @@ function Salary() {
 
   return (
     <>
-      <label className="mb-4 text-center text-2xl leading-tight font-medium" htmlFor="start-salary">2. Set gross salary (before taxes)</label>
+      <label className="mb-4 text-center text-2xl leading-tight font-medium" htmlFor="start-salary">2. Set gross salary</label>
       <div className="mx-auto grid max-w-sm grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
         <MoneyInput
           key={divisor} // so a half-typed amount isn't carried over to another period
