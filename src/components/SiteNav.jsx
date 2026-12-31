@@ -14,11 +14,9 @@ import { ResetDialog } from './ResetDialog.jsx';
 const LINK_GROUPS = {
   'Pocket Loonie': [
     { route: ROUTES.dashboard, label: 'Dashboard' },
-    { route: ROUTES.getStarted, label: 'Get started' },
-  ],
-  Tools: [
     { route: ROUTES.investments, label: 'Investments' },
     { route: ROUTES.income, label: 'RRSP planner' },
+    { route: ROUTES.getStarted, label: 'Get started' },
   ],
   Resources: [
     { route: ROUTES.tips, label: 'RRSP & tax links' },
