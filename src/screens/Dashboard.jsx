@@ -33,7 +33,6 @@ function GrossSalary() {
           <SalaryInput key={`${currentPeriod} ${timeBasis}`} id="gross-salary" currentPeriod={currentPeriod} timeBasis={timeBasis} />
         </li>
       </Dropdown>
-      <PerPeriod />
     </div>
   );
 }
