@@ -118,9 +118,9 @@ export function GetStarted({ onFinish }) {
         <ProvinceSelect id="start-province" value={budget.province} onChange={(province) => updateProfile({ province })} />
       </section>
 
-      <section className="pt-8"><Salary /></section>
+      <section className="py-2"><Salary /></section>
 
-      <section className="pt-8 pb-2 text-center">
+      <section className="py-2 text-center">
         <h2>3. What would you like to do?</h2>
       </section>
 
