@@ -18,13 +18,13 @@ function GrossSalary() {
   const amount = money(tax.gross / periodDivisor(budget));
 
   return (
-    <div className="flex items-baseline gap-1 text-sm">
+    <div className="relative flex items-baseline gap-1 text-sm">
       <span className="font-light text-ink/60">Gross</span>
       <Dropdown
         button={<span className="has-calc-tooltip cursor-pointer tabular-nums">{amount}</span>}
         label={`Change your gross salary: ${amount}`}
-        className="[&>summary]:rounded-none [&>summary]:bg-transparent [&>summary]:p-0"
-        // Not scrollable, or it would cut off the time period menu inside it.
+        className="static [&>summary]:rounded-none [&>summary]:bg-transparent [&>summary]:p-0"
+        // Lines up with the start of the row, to fit on a phone. Not scrollable, or it would cut off the menu inside it.
         menuClassName="right-auto left-0 max-h-none w-80 max-w-[calc(100vw-2rem)] min-w-0 overflow-visible text-base"
       >
         <li>
