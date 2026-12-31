@@ -64,7 +64,7 @@ function UnusedRoom() {
   const { budget, update } = useBudget();
   const hasRoom = budget.rrspUnusedRoom > 0;
   const [open, setOpen] = useState(hasRoom);
-  if (!open) return <button type="button" className="btn-outline btn-small mb-2 block" onClick={() => setOpen(true)}>Add unused RRSP room</button>;
+  if (!open) return <button type="button" className="btn-outline btn-small mb-7" onClick={() => setOpen(true)}>Add unused RRSP room</button>;
 
   function remove() {
     update({ rrspUnusedRoom: 0 });
@@ -72,7 +72,7 @@ function UnusedRoom() {
   }
 
   return (
-    <>
+    <div className="min-w-0 grow basis-72 sm:basis-0">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1">
           <label htmlFor="rrsp-unused-room">Unused RRSP room from past years</label>
@@ -87,7 +87,7 @@ function UnusedRoom() {
         value={budget.rrspUnusedRoom}
         onChange={(rrspUnusedRoom) => update({ rrspUnusedRoom })}
       />
-    </>
+    </div>
   );
 }
 
@@ -147,10 +147,14 @@ export function IncomeTax() {
           <button type="button" className="btn-quiet btn-small shrink-0" onClick={() => setOpen('rates')}>Edit rates…</button>
         </div>
 
-        <label htmlFor="salary">Gross annual salary</label>
-        <MoneyInput id="salary" step="1000" value={budget.salary} onChange={(salary) => update({ salary })} />
+        <div className="flex flex-wrap items-end gap-x-4">
+          <div className="min-w-0 grow basis-32 sm:basis-0">
+            <label htmlFor="salary">Gross annual salary</label>
+            <MoneyInput id="salary" step="1000" value={budget.salary} onChange={(salary) => update({ salary })} />
+          </div>
+          <UnusedRoom />
+        </div>
 
-        <UnusedRoom />
         <RrspContribution />
         <RrspWarning />
         <button type="button" className="tour-maximize btn-outline btn-small mb-2" onClick={() => setOpen('maximize')}>Maximize tax savings…</button>
