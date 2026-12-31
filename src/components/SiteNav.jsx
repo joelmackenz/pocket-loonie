@@ -15,8 +15,6 @@ const LINK_GROUPS = {
   'Pocket Loonie': [
     { route: ROUTES.dashboard, label: 'Dashboard' },
     { route: ROUTES.getStarted, label: 'Get started' },
-    { route: ROUTES.saveAsApp, label: 'Save As Phone App' },
-    { route: ROUTES.about, label: 'About' },
   ],
   Tools: [
     { route: ROUTES.investments, label: 'Investments' },
@@ -24,6 +22,10 @@ const LINK_GROUPS = {
   ],
   Resources: [
     { route: ROUTES.tips, label: 'RRSP & tax links' },
+  ],
+  'App info': [
+    { route: ROUTES.saveAsApp, label: 'Save As Phone App' },
+    { route: ROUTES.about, label: 'About' },
   ],
 };
 

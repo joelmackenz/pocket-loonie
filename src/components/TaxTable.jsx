@@ -1,5 +1,4 @@
 // Gross salary to take-home pay for the selected period, with the math behind each number.
-import { PERIODS, TAX_GROUP } from '../constants/budget.js';
 import { TAX } from '../constants/tax-rates.js';
 import { REFUND_TIP } from '../constants/tips.js';
 import { periodDivisor, rrspReturnPct } from '../domain/budget.js';
@@ -7,6 +6,7 @@ import { explainProgressiveTax, federalCreditsOn } from '../domain/tax.js';
 import { useBudget } from '../hooks/useBudget.jsx';
 import { dollars, money, pct1 } from '../utils/format.js';
 import { CalcNumber } from './CalcNumber.jsx';
+import { PeriodLink } from './PeriodLink.jsx';
 import { Explained } from './Tooltip.jsx';
 
 const percent = (rate, digits) => `${(rate * 100).toFixed(digits)}%`;
@@ -15,9 +15,7 @@ const exact = (n) => `$${n.toFixed(0)}`;
 // Each of these explains one number, from the same figures and brackets the calculation used.
 function explainTaxes(tax, prov) {
   const { federal } = TAX;
-  const { cpp, ei, qpip } = prov;
   const inQuebec = prov.code === 'QC';
-  const gross = exact(tax.gross);
   const parts = tax.provincialParts;
   const credits = (amount, rate) => `− credits ${dollars(amount)} × ${percent(rate, 2)} = ${exact(amount * rate)}`;
   return [
@@ -34,9 +32,23 @@ function explainTaxes(tax, prov) {
     ...(parts.relief > 0 ? [`− low-income tax break ${exact(parts.relief)}`] : []),
     ...(parts.premium > 0 ? [`+ health premium ${exact(parts.premium)}`] : []),
     `→ ${exact(tax.provincialTax)}`,
+    `Total = ${exact(tax.totalTax)}/yr`,
+  ];
+}
+
+function explainCpp(tax, { code, cpp }) {
+  const inQuebec = code === 'QC';
+  const gross = exact(tax.gross);
+  return [
     `${inQuebec ? 'QPP + QPP2' : 'CPP + CPP2'}: (min(${gross}, $${cpp.ympe.toLocaleString()}) − $${cpp.exemption.toLocaleString()}) × ${percent(cpp.rate, 2)} + ${inQuebec ? 'QPP2' : 'CPP2'} → ${exact(tax.cpp)}`,
+  ];
+}
+
+function explainEi(tax, { code, ei, qpip }) {
+  const inQuebec = code === 'QC';
+  const gross = exact(tax.gross);
+  return [
     `${inQuebec ? 'EI + QPIP' : 'EI'}: min(${gross}, $${ei.maxInsurable.toLocaleString()}) × ${percent(ei.rate, 2)} (cap $${ei.maxPremium.toLocaleString()})${inQuebec ? ` + min(${gross}, $${qpip.maxInsurable.toLocaleString()}) × ${percent(qpip.rate, 2)}` : ''} → ${exact(tax.ei)}`,
-    `Total = ${exact(tax.totalDeductions)}/yr`,
   ];
 }
 
@@ -103,32 +115,43 @@ function RrspRows({ tax, prov, amount }) {
   );
 }
 
+/** One deduction, with a checkbox to leave it out. `setting` is its switch in DEFAULT_BUDGET. */
+function DeductionRow({ setting, label, math, children }) {
+  const { budget, update } = useBudget();
+  const enabled = budget[setting];
+  return (
+    <tr className={enabled ? '' : '*:text-muted *:line-through'}>
+      <td>
+        <label className="mb-0 inline-flex items-center">
+          <input type="checkbox" checked={enabled} onChange={(e) => update({ [setting]: e.target.checked })} />
+          {label}
+        </label>
+      </td>
+      <td><CalcNumber byProvince math={math}>{enabled ? `−${children}` : '—'}</CalcNumber></td>
+    </tr>
+  );
+}
+
 export function TaxTable() {
-  const { budget, tax, province: prov, update } = useBudget();
-  const { taxesEnabled, currentPeriod } = budget;
+  const { budget, tax, province: prov } = useBudget();
+  const inQuebec = prov.code === 'QC';
   const divisor = periodDivisor(budget);
   const amount = (annual) => money(annual / divisor);
 
   return (
     <table className="figures w-full">
       <tbody>
-        <tr><td>Gross salary</td><td>{amount(tax.gross)}</td></tr>
-        <tr className={taxesEnabled ? '' : '*:text-muted *:line-through'}>
-          <td>
-            <label className="mb-0 inline-flex items-center">
-              <input type="checkbox" checked={taxesEnabled} onChange={(e) => update({ taxesEnabled: e.target.checked })} />
-              {TAX_GROUP.label}
-            </label>
-          </td>
-          <td><CalcNumber byProvince math={explainTaxes(tax, prov)}>{taxesEnabled ? `−${amount(tax.totalDeductions)}` : '—'}</CalcNumber></td>
-        </tr>
+        <tr><td>Gross salary / <PeriodLink /></td><td>{amount(tax.gross)}</td></tr>
+        <DeductionRow setting="taxesEnabled" label="Taxes" math={explainTaxes(tax, prov)}>{amount(tax.totalTax)}</DeductionRow>
+        <DeductionRow setting="cppEnabled" label={inQuebec ? 'QPP' : 'CPP'} math={explainCpp(tax, prov)}>{amount(tax.cpp)}</DeductionRow>
+        <DeductionRow setting="eiEnabled" label={inQuebec ? 'EI & QPIP' : 'EI'} math={explainEi(tax, prov)}>{amount(tax.ei)}</DeductionRow>
         <tr className="border-t-2 border-line font-bold">
           <td>Total deductions ({pct1(tax.effectiveRate * 100)}%)</td>
           <td><CalcNumber byProvince math={explainTotal(tax, prov)}>−{amount(tax.totalDeductions)}</CalcNumber></td>
         </tr>
         {tax.rrspContribution > 0 && <RrspRows tax={tax} prov={prov} amount={amount} />}
         <tr className="font-bold text-good">
-          <td>Net take-home / <span className="period-name">{PERIODS[currentPeriod].label}</span></td>
+          <td>Net take-home / <PeriodLink /></td>
           <td><CalcNumber byProvince math={explainNet(tax)}>{amount(tax.net)}</CalcNumber></td>
         </tr>
       </tbody>

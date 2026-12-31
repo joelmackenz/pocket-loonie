@@ -212,16 +212,20 @@
   }
 
   /* ---------- Time period ---------- */
-  /* One color per period, readable as text on the page and behind the active tab's text. */
-  .budget-page[data-period="year"] { --period-color: light-dark(var(--color-blue-700), var(--color-blue-400)); }
-  .budget-page[data-period="month"] { --period-color: light-dark(var(--color-green-700), var(--color-green-400)); }
-  .budget-page[data-period="biweek"] { --period-color: light-dark(var(--color-purple-700), var(--color-purple-400)); }
-  .budget-page[data-period="week"] { --period-color: light-dark(var(--color-orange-700), var(--color-orange-400)); }
-  .budget-page[data-period="day"] { --period-color: light-dark(var(--color-pink-700), var(--color-pink-400)); }
-  .budget-page[data-period="hour"] { --period-color: light-dark(var(--color-cyan-700), var(--color-cyan-400)); }
-  .budget-page[data-period="minute"] { --period-color: light-dark(var(--color-red-700), var(--color-red-400)); }
+  /* One muted color per period, readable as text on the page and behind the active tab's text. */
+  .budget-page { --period-color: light-dark(oklch(48% 0.07 var(--period-hue)), oklch(76% 0.07 var(--period-hue))); }
+  .budget-page[data-period="year"] { --period-hue: 255; } /* blue */
+  .budget-page[data-period="month"] { --period-hue: 150; } /* green */
+  .budget-page[data-period="biweek"] { --period-hue: 300; } /* purple */
+  .budget-page[data-period="week"] { --period-hue: 75; } /* ochre */
+  .budget-page[data-period="day"] { --period-hue: 345; } /* pink */
+  .budget-page[data-period="hour"] { --period-hue: 205; } /* teal */
+  .budget-page[data-period="minute"] { --period-hue: 25; } /* red */
 
-  .period-name { color: var(--period-color); }
+  /* A button, since it opens a menu, but it looks like a link. */
+  .period-link {
+    @apply rounded-none border-0 bg-transparent p-0 text-(--period-color) underline decoration-current/50 underline-offset-4 hover:bg-transparent hover:decoration-current;
+  }
 
   .period-tabs .tab.active {
     @apply border-(--accent) bg-(--accent) text-card;

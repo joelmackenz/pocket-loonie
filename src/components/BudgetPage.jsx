@@ -6,13 +6,14 @@ import { hasTimeBasis } from '../domain/budget.js';
 import { useBudget } from '../hooks/useBudget.jsx';
 import { Dropdown } from './Dropdown.jsx';
 import { PageTitle } from './PageTitle.jsx';
+import { PeriodLink } from './PeriodLink.jsx';
 import { Tab, Tabs } from './Tab.jsx';
 
 /** The quieter end of a heading, such as "per month" or "per day (work days)". */
 export function PerPeriod() {
   const { budget } = useBudget();
   const basis = hasTimeBasis(budget) ? ` (${budget.timeBasis} days)` : '';
-  return <span className="font-light text-ink/60">per {PERIODS[budget.currentPeriod].label}{basis}</span>;
+  return <span className="font-light text-ink/60">per <PeriodLink />{basis}</span>;
 }
 
 function PeriodMenu() {
@@ -28,7 +29,7 @@ function PeriodMenu() {
   }
 
   return (
-    <Dropdown button={<Menu />} label="View by" className="tour-period shrink-0" menuClassName="period-tabs" ref={menu}>
+    <Dropdown id="period-menu" button={<Menu />} label="View by" className="tour-period shrink-0" menuClassName="period-tabs" ref={menu}>
       {Object.entries(PERIODS).map(([period, { menuLabel }]) => (
         <li key={period}><Tab className="w-full" active={period === budget.currentPeriod} onClick={() => pick(period)}>{menuLabel}</Tab></li>
       ))}

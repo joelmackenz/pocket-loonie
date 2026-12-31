@@ -9,8 +9,8 @@ export function budgetProvince({ province, provinceOverrides }) {
 
 /** Full tax breakdown for a budget, or for a different RRSP contribution on the same budget. */
 export function budgetTax(budget, contribution = budget.rrspContribution) {
-  const { salary, taxesEnabled: on, employerMatch = {} } = budget;
-  return computeTax(salary, { federal: on, provincial: on, cpp: on, ei: on }, contribution, {
+  const { salary, taxesEnabled, cppEnabled, eiEnabled, employerMatch = {} } = budget;
+  return computeTax(salary, { federal: taxesEnabled, provincial: taxesEnabled, cpp: cppEnabled, ei: eiEnabled }, contribution, {
     amount: employerMatchAmount(salary, contribution, employerMatch),
     deductible: employerMatch.deductible,
     reducesNet: employerMatch.reducesNet,
@@ -164,6 +164,8 @@ export function mergeBudget(budget, saved) {
   if (Object.hasOwn(RRSP_PERIODS, saved.rrspPeriod)) merged.rrspPeriod = saved.rrspPeriod;
   if (Array.isArray(saved.segments)) merged.segments = saved.segments;
   if (typeof saved.taxesEnabled === 'boolean') merged.taxesEnabled = saved.taxesEnabled;
+  if (typeof saved.cppEnabled === 'boolean') merged.cppEnabled = saved.cppEnabled;
+  if (typeof saved.eiEnabled === 'boolean') merged.eiEnabled = saved.eiEnabled;
   if (isObject(saved.employerMatch)) merged.employerMatch = { ...budget.employerMatch, ...saved.employerMatch };
   if (Object.hasOwn(PERIODS, saved.currentPeriod)) merged.currentPeriod = saved.currentPeriod;
   if (['work', 'calendar'].includes(saved.timeBasis)) merged.timeBasis = saved.timeBasis;

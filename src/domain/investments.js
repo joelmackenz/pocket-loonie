@@ -57,7 +57,7 @@ export function seedFromBudget(budget) {
     return { monthly: Math.round(savings / MONTHS_PER_YEAR), note: 'Seeded from your Savings budget — editable.' };
   }
 
-  const { net } = budgetTax({ ...budget, taxesEnabled: true });
+  const { net } = budgetTax({ ...budget, taxesEnabled: true, cppEnabled: true, eiEnabled: true });
   if (net <= 0) return null;
   return {
     monthly: Math.round((net * FALLBACK_SAVINGS_SHARE) / MONTHS_PER_YEAR),

@@ -13,8 +13,8 @@ export const COLOR_THEMES = {
 
 export const UNALLOCATED_COLOR = '#9ca3af';
 
-// Federal and provincial tax, CPP and EI are calculated separately but shown and switched on or
-// off as one group: one row in the tax table and one slice in the pie.
+// Federal and provincial tax, CPP and EI are switched on or off separately in the tax table, but
+// share one slice in the pie.
 export const TAX_GROUP = { label: 'Taxes, CPP & EI', color: '#64748b' };
 
 // What the tax estimate covers, by province code.
@@ -112,7 +112,7 @@ export const DEFAULT_TEMPLATES = {
 // Ways to pick an RRSP contribution; see maxRrspContribution in domain/tax.js.
 export const RRSP_STRATEGIES = [
   { value: 'maxSavings', label: 'Maximum total tax saved', hint: 'Up to your full estimated RRSP room' },
-  { value: 'fillBracket', label: 'Fill the current tax bracket', hint: 'Stops where your tax rate drops' },
+  { value: 'fillBracket', label: 'Fill the current tax bracket', hint: 'Stops where your tax rate drops. Usually the highest percentage of your RRSP money back in tax savings.' },
 ];
 
 // Limits on an employer's RRSP match; see employerMatchAmount in domain/tax.js.
@@ -130,7 +130,10 @@ export const DEFAULT_BUDGET = {
   rrspContribution: 0, // per year, whatever rrspPeriod is
   rrspPeriod: 'year', // a key of RRSP_PERIODS: how the contribution is typed in
   segments: null, // null until the user changes something; STARTER_TEMPLATE is shown meanwhile
-  taxesEnabled: true, // the "what if I didn't pay this" switch for the whole TAX_GROUP
+  // The "what if I didn't pay this" switches. Quebec's are QPP, and EI with QPIP.
+  taxesEnabled: true, // federal and provincial
+  cppEnabled: true,
+  eiEnabled: true,
   // See employerMatchAmount and computeTax in domain/tax.js.
   employerMatch: {
     enabled: false,
