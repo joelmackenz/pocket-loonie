@@ -6,33 +6,28 @@ import { Dropdown } from './Dropdown.jsx';
 import { Tab } from './Tab.jsx';
 import { Tooltip } from './Tooltip.jsx';
 
-/** A small menu icon for counting work days or calendar days. The see-through <select> on top of it is what opens. */
-function BasisMenu({ label, value, onChange, ref }) {
-  return (
-    <span className="relative grid shrink-0 rounded-lg p-1.5 text-muted transition-colors hover:bg-raised hover:text-ink has-focus-visible:outline-2 has-focus-visible:outline-(--accent)" ref={ref}>
-      <Menu className="size-4" />
-      <select className="absolute inset-0 mb-0 size-full cursor-pointer p-0 opacity-0" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
-        {Object.entries(TIME_BASES).map(([basis, text]) => <option key={basis} value={basis}>{text}</option>)}
-      </select>
-    </span>
-  );
-}
+const BASIS_PERIODS = Object.keys(PERIODS).filter((currentPeriod) => hasTimeBasis({ currentPeriod }));
+const OTHER_PERIODS = Object.keys(PERIODS).filter((period) => !BASIS_PERIODS.includes(period));
 
-/** Day, hour and minute also get a BasisMenu, and a tooltip with the days it's set to. */
-function PeriodRow({ period, value, onPick, onChange }) {
-  const { menuLabel, label } = PERIODS[period];
-  const basisMenu = useRef(null);
+/** Day, hour and minute (`children`), with one small menu for counting work or calendar days, and a tooltip with its setting. */
+function BasisGroup({ value, onChange, children }) {
+  const icon = useRef(null);
   const [hinting, setHinting] = useState(false);
   const show = () => setHinting(true);
   const hide = () => setHinting(false);
-  const tab = <Tab className="text-left" active={period === value.currentPeriod} onClick={() => { hide(); onPick(); }}>{menuLabel}</Tab>;
 
-  if (!hasTimeBasis({ currentPeriod: period })) return <li className="flex">{tab}</li>;
   return (
+    // Safari doesn't focus a clicked button, so onBlur can miss a click that closes the menu. onClick doesn't.
     <li className="flex items-center gap-1" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
-      {tab}
-      <BasisMenu label={`Which days to count per ${label}`} value={value.timeBasis} onChange={(timeBasis) => onChange({ currentPeriod: period, timeBasis })} ref={basisMenu} />
-      {hinting && <Tooltip anchor={basisMenu} lines={[TIME_BASES[value.timeBasis]]} />}
+      <div className="flex flex-1 flex-col gap-2 border-r border-line pr-1" onClick={hide}>{children}</div>
+      <span className="relative grid shrink-0 rounded-lg p-1.5 text-muted transition-colors hover:bg-raised hover:text-ink has-focus-visible:outline-2 has-focus-visible:outline-(--accent)" ref={icon}>
+        <Menu className="size-4" />
+        {/* See-through, on top of the icon: pressing it opens the browser's own menu. */}
+        <select className="absolute inset-0 mb-0 size-full cursor-pointer p-0 opacity-0" aria-label="Which days to count per day, hour and minute" value={value} onChange={(e) => onChange(e.target.value)}>
+          {Object.entries(TIME_BASES).map(([basis, text]) => <option key={basis} value={basis}>{text}</option>)}
+        </select>
+      </span>
+      {hinting && <Tooltip anchor={icon} lines={[TIME_BASES[value]]} />}
     </li>
   );
 }
@@ -47,11 +42,14 @@ export function PeriodMenu({ value, onChange, ...props }) {
     menu.current.querySelector('summary').focus(); // the clicked button is hidden now
   }
 
+  const tab = (period) => (
+    <Tab key={period} className="w-full text-left" active={period === value.currentPeriod} onClick={() => pick(period)}>{PERIODS[period].menuLabel}</Tab>
+  );
+
   return (
     <Dropdown menuClassName="period-tabs" ref={menu} {...props}>
-      {Object.keys(PERIODS).map((period) => (
-        <PeriodRow key={period} period={period} value={value} onPick={() => pick(period)} onChange={onChange} />
-      ))}
+      {OTHER_PERIODS.map((period) => <li key={period}>{tab(period)}</li>)}
+      <BasisGroup value={value.timeBasis} onChange={(timeBasis) => onChange({ timeBasis })}>{BASIS_PERIODS.map(tab)}</BasisGroup>
     </Dropdown>
   );
 }
