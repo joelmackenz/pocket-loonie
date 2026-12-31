@@ -14,7 +14,8 @@ export function About() {
           showing information that's already freely available on the internet.
         </p>
         <p className="mb-0">
-          Everything here is for ideas only, and its numbers are estimates that may be wrong. You manage your money at
+          It's for personal planning and money management, and a convenient way to see RRSP calculations. Its numbers are
+          estimates that may be wrong. You manage your money at
           your own discretion and risk. We accept no liability for any action taken, or any loss that results, based on
           the information in this app.
         </p>
