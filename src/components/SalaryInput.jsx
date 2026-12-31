@@ -1,5 +1,4 @@
 import { ChevronDown } from 'lucide-react';
-import { useState } from 'react';
 import { PERIODS } from '../constants/budget.js';
 import { periodDivisor } from '../domain/budget.js';
 import { useBudget } from '../hooks/useBudget.jsx';
@@ -7,13 +6,9 @@ import { money, toCents } from '../utils/format.js';
 import { MoneyInput } from './NumberInput.jsx';
 import { PeriodMenu } from './PeriodMenu.jsx';
 
-/**
- * "$ [gross salary] per [period]". Typed in per any time period, but always kept per year. The period
- * is only for typing: it starts as the given one, and doesn't change the budget's.
- */
-export function SalaryInput({ id, currentPeriod = 'year', timeBasis = 'work' }) {
+/** "$ [gross salary] per [period]". Typed in per any time period, but always kept per year. `per` and `onPerChange` are PeriodMenu's. */
+export function SalaryInput({ id, per, onPerChange }) {
   const { budget: { salary }, updateProfile } = useBudget();
-  const [per, setPer] = useState({ currentPeriod, timeBasis });
   const divisor = periodDivisor(per);
   const { label } = PERIODS[per.currentPeriod];
 
@@ -33,7 +28,7 @@ export function SalaryInput({ id, currentPeriod = 'year', timeBasis = 'work' }) 
           label={`Salary per ${label}`}
           className="mb-4 rounded-lg border border-field bg-card px-1 py-1.5"
           value={per}
-          onChange={(patch) => setPer({ ...per, ...patch })}
+          onChange={onPerChange}
         />
       </div>
       {divisor !== 1 && <small className="block text-center text-muted">= {money(salary)} per year</small>}

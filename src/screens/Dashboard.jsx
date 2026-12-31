@@ -13,8 +13,7 @@ import { money } from '../utils/format.js';
 
 // The gross salary in small text. Pressing the amount opens a card for changing it.
 function GrossSalary() {
-  const { budget, tax } = useBudget();
-  const { currentPeriod, timeBasis } = budget;
+  const { budget, tax, updateProfile } = useBudget();
   const amount = money(tax.gross / periodDivisor(budget));
 
   return (
@@ -30,8 +29,7 @@ function GrossSalary() {
       >
         <li>
           <label htmlFor="gross-salary">Gross salary</label>
-          {/* The key starts it over in the Dashboard's time period when that changes. */}
-          <SalaryInput key={`${currentPeriod} ${timeBasis}`} id="gross-salary" currentPeriod={currentPeriod} timeBasis={timeBasis} />
+          <SalaryInput id="gross-salary" per={budget} onPerChange={updateProfile} />
         </li>
       </Dropdown>
     </div>

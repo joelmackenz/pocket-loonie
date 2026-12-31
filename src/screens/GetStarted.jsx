@@ -20,13 +20,15 @@ function leaveFor(destination) {
 }
 
 function Salary() {
+  const [per, setPer] = useState({ currentPeriod: 'year', timeBasis: 'work' }); // only for typing it in
+
   return (
     <>
       <div className="mb-4 flex items-center justify-center gap-1">
         <label className="mb-0 text-2xl leading-tight font-medium" htmlFor="start-salary">2. Set gross salary</label>
         <InfoTip label="What gross salary means" lines={GROSS_SALARY_TIP} />
       </div>
-      <SalaryInput id="start-salary" />
+      <SalaryInput id="start-salary" per={per} onPerChange={(patch) => setPer({ ...per, ...patch })} />
     </>
   );
 }
