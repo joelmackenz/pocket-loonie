@@ -30,7 +30,7 @@ function Salary() {
   return (
     <>
       <label className="mb-4 text-center text-2xl leading-tight font-medium" htmlFor="start-salary">2. Set your annual salary (before taxes)</label>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
+      <div className="mx-auto grid max-w-sm grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
         <MoneyInput
           key={period} // so a half-typed amount isn't carried over to another period
           id="start-salary"
@@ -118,7 +118,7 @@ export function GetStarted({ onFinish }) {
         <ProvinceSelect id="start-province" value={budget.province} onChange={(province) => updateProfile({ province })} />
       </section>
 
-      <section className="mx-auto max-w-sm pt-8"><Salary /></section>
+      <section className="pt-8"><Salary /></section>
 
       <section className="pt-8 pb-2 text-center">
         <h2>3. What would you like to do?</h2>
