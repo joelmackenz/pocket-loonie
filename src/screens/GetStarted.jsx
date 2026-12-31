@@ -30,16 +30,19 @@ function Salary() {
   return (
     <>
       <label className="mb-4 text-center text-2xl leading-tight font-medium" htmlFor="start-salary">2. Set your annual salary (before taxes)</label>
-      <select aria-label="Time period of your salary" value={period} onChange={(e) => setPeriod(e.target.value)}>
-        {Object.entries(PERIODS).map(([key, { label }]) => <option key={key} value={key}>Per {label}</option>)}
-      </select>
-      <MoneyInput
-        key={period} // so a half-typed amount isn't carried over to another period
-        id="start-salary"
-        step={period === 'year' ? 1000 : 1}
-        value={toCents(salary / divisor)}
-        onChange={(typed) => updateProfile({ salary: toCents(typed * divisor) })}
-      />
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
+        <MoneyInput
+          key={period} // so a half-typed amount isn't carried over to another period
+          id="start-salary"
+          step={period === 'year' ? 1000 : 1}
+          value={toCents(salary / divisor)}
+          onChange={(typed) => updateProfile({ salary: toCents(typed * divisor) })}
+        />
+        <span className="mb-4">per</span>
+        <select className="self-stretch" aria-label="Time period of your salary" value={period} onChange={(e) => setPeriod(e.target.value)}>
+          {Object.entries(PERIODS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </div>
       {period !== 'year' && <small className="block text-center text-muted">= {money(salary)} per year</small>}
     </>
   );
