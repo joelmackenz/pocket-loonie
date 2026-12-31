@@ -6,4 +6,5 @@ export const ROUTES = {
   investments: '#/investments',
   tips: '#/tips',
   about: '#/about',
+  saveAsApp: '#/save-as-app',
 };

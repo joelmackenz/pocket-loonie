@@ -15,14 +15,15 @@ const LINK_GROUPS = {
   'Pocket Loonie': [
     { route: ROUTES.dashboard, label: 'Dashboard' },
     { route: ROUTES.getStarted, label: 'Get started' },
+    { route: ROUTES.saveAsApp, label: 'Save As Phone App' },
     { route: ROUTES.about, label: 'About' },
   ],
   Tools: [
     { route: ROUTES.investments, label: 'Investments' },
     { route: ROUTES.income, label: 'RRSP planner' },
   ],
-  'Tax info': [
-    { route: ROUTES.tips, label: 'RRSP strategies' },
+  Resources: [
+    { route: ROUTES.tips, label: 'RRSP & tax links' },
   ],
 };
 
@@ -54,18 +55,23 @@ function spin(coin) {
 }
 
 const SPELLED_MS = 1500;
+const TAGLINE_MS = 3000; // includes a short wait while the name slides back
 
-/** PL on the coin. Pressing it opens Dashboard, flips the coin with a sound and spells out the name beside it for a moment. */
+/** PL on the coin. Pressing it opens Dashboard, flips the coin with a sound and spells out the name beside it for a moment, then the tagline. */
 function Logo() {
-  const [spelled, setSpelled] = useState(false);
+  const [showing, setShowing] = useState(null); // 'name' | 'tagline' | null
+  const spelled = showing === 'name';
   const timer = useRef(null);
 
   function handleClick(e) {
     playFlip();
     spin(e.currentTarget.firstElementChild);
-    setSpelled(true);
+    setShowing('name');
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setSpelled(false), SPELLED_MS);
+    timer.current = setTimeout(() => {
+      setShowing('tagline');
+      timer.current = setTimeout(() => setShowing(null), TAGLINE_MS);
+    }, SPELLED_MS);
   }
 
   const motion = 'transition-all duration-500 ease-in-out motion-reduce:transition-none';
@@ -86,6 +92,9 @@ function Logo() {
           <span className="invisible">PL</span>
           <span className={`absolute top-0 left-0 flex w-max ${motion} ${spelled ? 'translate-x-9.5 text-ink' : 'translate-x-0 text-white'}`}>
             P{rest('ocket ')}L{rest('oonie')}
+          </span>
+          <span className={`pointer-events-none absolute top-0 left-0 w-max translate-x-9.5 font-normal text-ink transition-opacity ease-in-out motion-reduce:transition-none ${showing === 'tagline' ? 'delay-300' : 'opacity-0'} ${spelled ? 'duration-200' : 'duration-700'}`}>
+            Budget, plan, save
           </span>
         </span>
       </span>

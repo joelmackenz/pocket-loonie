@@ -86,7 +86,7 @@ export function GetStarted({ onFinish }) {
         <h2>2. What would you like to do?</h2>
       </section>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+      <div className="mb-6 grid gap-3 sm:grid-cols-2">
         {PRIORITIES.map((priority) => (
           <button
             key={priority.id}

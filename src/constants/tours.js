@@ -18,8 +18,8 @@ export const TOURS = {
     },
     {
       target: '.ledger-row, .tour-add', // the first segment, or the plus button when there are none
-      title: 'Split it into segments',
-      text: 'Press a name or amount to change it. The arrow opens its sub-segments.',
+      title: 'Split it into categories',
+      text: 'Press a name or amount to change it. The arrow opens its sub-categories.',
       color: 'bg-purple-700',
     },
     {
@@ -31,14 +31,34 @@ export const TOURS = {
     {
       target: '.tour-add',
       title: 'Add more',
-      text: 'Add a segment, or start from a ready-made template.',
+      text: 'Press here to add a category.',
       color: 'bg-pink-700',
     },
     {
       target: '.tour-save',
       title: 'Keep a copy',
-      text: 'Your budget stays in this browser. Press here to download a backup.',
+      text: 'Your budget stays in this browser. This menu lets you save a backup, or pick a template or colours.',
       color: 'bg-cyan-700',
+    },
+  ],
+  [ROUTES.income]: [
+    {
+      target: '#salary',
+      title: 'Start with your salary',
+      text: 'Your RRSP room and tax savings are estimated from this.',
+      color: 'bg-blue-700',
+    },
+    {
+      target: '.tour-maximize',
+      title: 'Maximize tax savings',
+      text: 'Press this, then pick a strategy to see an RRSP amount and the tax it saves.',
+      color: 'bg-green-700',
+    },
+    {
+      target: '#rrsp-contribution',
+      title: 'Apply it',
+      text: 'Press Apply and the amount goes here, replacing what you had.',
+      color: 'bg-purple-700',
     },
   ],
   // Every option card has the first three targets; the first card, option A, is the one Get started fills in.

@@ -1,49 +1,32 @@
 // RRSP planner: salary, province, RRSP contribution, employer match and the tax table.
 import { useState } from 'react';
 import { BudgetPage } from '../components/BudgetPage.jsx';
-import { CalcNumber } from '../components/CalcNumber.jsx';
 import { MatchDialog } from '../components/MatchDialog.jsx';
 import { MaximizeDialog } from '../components/MaximizeDialog.jsx';
+import { NotAdvice } from '../components/NotAdvice.jsx';
 import { MoneyInput } from '../components/NumberInput.jsx';
-import { ProvinceName } from '../components/ProvinceName.jsx';
 import { ProvinceRatesDialog } from '../components/ProvinceRatesDialog.jsx';
 import { ProvinceSelect } from '../components/ProvinceSelect.jsx';
 import { RrspOptimizer } from '../components/RrspOptimizer.jsx';
-import { Sources } from '../components/Sources.jsx';
 import { Tabs } from '../components/Tab.jsx';
+import { TaxRatesNote } from '../components/TaxRatesNote.jsx';
 import { TaxTable } from '../components/TaxTable.jsx';
-import { PERIODS, RRSP_PERIODS, TAX_NOTES } from '../constants/budget.js';
-import { LINKS } from '../constants/links.js';
-import { RRSP_2026 } from '../constants/tax-2026.js';
-import { periodDivisor, savingsBenchmark } from '../domain/budget.js';
+import { PERIODS, RRSP_PERCENTS, RRSP_PERIODS, TAX_NOTES } from '../constants/budget.js';
+import { RRSP } from '../constants/tax-rates.js';
 import { rrspRoom } from '../domain/tax.js';
 import { useBudget } from '../hooks/useBudget.jsx';
-import { dollars, money } from '../utils/format.js';
-
-function SavingsHint() {
-  const { budget, tax: { gross } } = useBudget();
-  const { label, minRate, maxRate, low, high } = savingsBenchmark(gross);
-  const divisor = periodDivisor(budget);
-  const math = [
-    `Gross ${dollars(gross)}/yr is in the "${label}" tier (wildandfreetools.com benchmark).`,
-    `Low: ${dollars(gross)} × ${(minRate * 100).toFixed(0)}% = ${money(low)}/yr`,
-    `High: ${dollars(gross)} × ${(maxRate * 100).toFixed(0)}% = ${money(high)}/yr`,
-  ];
-
-  return (
-    <small className="mb-4 inline-block">
-      Recommended savings rate for this income: {label} of gross — about{' '}
-      <strong><CalcNumber math={math}>{money(low / divisor)}–{money(high / divisor)}</CalcNumber></strong>
-      /{PERIODS[budget.currentPeriod].short} ({money(low)}–{money(high)}/yr).
-    </small>
-  );
-}
+import { money } from '../utils/format.js';
 
 // Typed in per year, month or 2 weeks, but always kept per year.
 function RrspContribution() {
-  const { budget: { rrspContribution, rrspPeriod }, update } = useBudget();
+  const { budget: { rrspContribution, rrspPeriod }, tax, update } = useBudget();
   const { divisor } = PERIODS[rrspPeriod];
   const toCents = (amount) => Math.round((Number(amount) || 0) * 100) / 100;
+
+  function fill(e, percent) {
+    e.currentTarget.focus(); // iPhones don't do this, and the field shows what was typed until it loses focus
+    update({ rrspContribution: toCents((tax.gross * percent) / 100) });
+  }
 
   return (
     <>
@@ -63,6 +46,12 @@ function RrspContribution() {
         value={toCents(rrspContribution / divisor)}
         onChange={(typed) => update({ rrspContribution: toCents(typed * divisor) })}
       />
+      <div className="mb-2 flex items-center gap-2">
+        {RRSP_PERCENTS.map((percent) => (
+          <button key={percent} type="button" className="btn-outline btn-small" onClick={(e) => fill(e, percent)}>{percent}%</button>
+        ))}
+        <small className="text-muted">of gross annual salary</small>
+      </div>
       {rrspPeriod !== 'year' && <small className="mb-2 block text-muted">= {money(rrspContribution)} per year</small>}
     </>
   );
@@ -76,8 +65,8 @@ function RrspWarning() {
   return (
     <small className="mb-2 block text-danger">
       {tax.shortfall > 0 && 'This is more than your pay after deductions, so your take-home shows as $0. '}
-      Total RRSP contributions exceed your estimated room of {money(room)}/yr ({RRSP_2026.rate * 100}% of gross, capped
-      at {money(RRSP_2026.dollarLimit)})
+      Total RRSP contributions exceed your estimated room of {money(room)}/yr ({RRSP.rate * 100}% of gross, capped
+      at {money(RRSP.dollarLimit)})
     </small>
   );
 }
@@ -118,8 +107,6 @@ export function IncomeTax() {
   return (
     <BudgetPage title="RRSP planner">
       <section>
-        <p>Uses 2026 tax rates for <ProvinceName />.</p>
-
         <label htmlFor="province">Province or territory</label>
         <div className="mb-2.5 flex items-center gap-2">
           <ProvinceSelect className="mb-0" id="province" value={province.code} onChange={(code) => update({ province: code })} />
@@ -128,21 +115,21 @@ export function IncomeTax() {
 
         <label htmlFor="salary">Gross annual salary</label>
         <MoneyInput id="salary" step="1000" value={budget.salary} onChange={(salary) => update({ salary })} />
-        <SavingsHint />
 
         <RrspContribution />
         <RrspWarning />
-        <button type="button" className="btn-outline btn-small mb-2" onClick={() => setOpen('maximize')}>Maximize tax savings…</button>
+        <button type="button" className="tour-maximize btn-outline btn-small mb-2" onClick={() => setOpen('maximize')}>Maximize tax savings…</button>
 
         <EmployerMatch onEdit={() => setOpen('match')} />
         <RrspOptimizer />
         <TaxTable />
+        <TaxRatesNote province={province.code} />
 
         <small className="mt-4 block text-muted">
           Estimate only — employment income with the Basic Personal Amount and the credits for {pension}, EI and employment,
-          but no others. Includes federal + provincial tax, {TAX_NOTES[province.code] ?? TAX_NOTES.default} Not financial advice.
+          but no others. Includes federal + provincial tax, {TAX_NOTES[province.code] ?? TAX_NOTES.default}
         </small>
-        <Sources links={[LINKS.savingsGuide]} />
+        <NotAdvice />
       </section>
 
       {OpenDialog && <OpenDialog onClose={() => setOpen(null)} />}

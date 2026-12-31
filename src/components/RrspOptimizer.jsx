@@ -1,12 +1,12 @@
 // How much more to put in an RRSP before each dollar saves less tax, folded away until it's opened.
 import { ChevronRight } from 'lucide-react';
-import { RRSP_2026 } from '../constants/tax-2026.js';
+import { RRSP, TAX } from '../constants/tax-rates.js';
 import { rrspOptimalAdvice } from '../domain/tax.js';
 import { useBudget } from '../hooks/useBudget.jsx';
 import { dollars, money } from '../utils/format.js';
 import { CalcNumber } from './CalcNumber.jsx';
 
-const ROOM_PCT = `${RRSP_2026.rate * 100}%`;
+const ROOM_PCT = `${RRSP.rate * 100}%`;
 
 function Row({ label, children }) {
   return <div className="flex justify-between py-0.5"><span>{label}</span><strong>{children}</strong></div>;
@@ -39,8 +39,8 @@ export function RrspOptimizer() {
     `= ${ratePct} combined, on taxable income ${dollars(tax.taxableIncome)}`,
   ];
   const roomMath = [
-    `${ROOM_PCT} of gross salary, capped at the 2026 dollar limit:`,
-    `min(${dollars(tax.gross)} × ${ROOM_PCT}, ${money(RRSP_2026.dollarLimit)}) = ${money(advice.room)}`,
+    `${ROOM_PCT} of gross salary, capped at the ${TAX.year} dollar limit:`,
+    `min(${dollars(tax.gross)} × ${ROOM_PCT}, ${money(RRSP.dollarLimit)}) = ${money(advice.room)}`,
     'Ignores prior-year carry-forward room — check CRA My Account for your real figure.',
   ];
   const remainingMath = [`Room ${money(advice.room)} − contributions ${money(tax.totalRrsp)} = ${money(advice.roomRemaining)}`];

@@ -1,5 +1,5 @@
-// Canadian tax and RRSP calculations: pure functions over constants/tax-2026.js.
-import { RRSP_2026, TAX_2026 } from '../constants/tax-2026.js';
+// Canadian tax and RRSP calculations: pure functions over constants/tax-rates.js.
+import { RRSP, TAX } from '../constants/tax-rates.js';
 
 // ---------- Province resolution ----------
 // Normalize a bracket list so it's safe to use after a JSON round-trip: the open-ended top
@@ -21,8 +21,8 @@ export function sortBrackets(brackets) {
 // the default province when the code is unknown, so the calc always has real numbers to work
 // with. Also resolves the national CPP/EI numbers, which Quebec replaces with its own.
 export function provinceData(code, overrides) {
-  const provinces = TAX_2026.provinces;
-  const resolvedCode = isProvince(code) ? code : TAX_2026.defaultProvince;
+  const provinces = TAX.provinces;
+  const resolvedCode = isProvince(code) ? code : TAX.defaultProvince;
   const base = provinces[resolvedCode];
   const o = overrides || {};
   return {
@@ -32,8 +32,8 @@ export function provinceData(code, overrides) {
     bpa: o.bpa != null ? Number(o.bpa) || 0 : base.bpa,
     creditRate: o.creditRate != null ? Number(o.creditRate) || 0 : base.creditRate,
     federalAbatement: base.federalAbatement ?? 0,
-    cpp: { ...TAX_2026.cpp, ...base.cpp },
-    ei: { ...TAX_2026.ei, ...base.ei },
+    cpp: { ...TAX.cpp, ...base.cpp },
+    ei: { ...TAX.ei, ...base.ei },
     qpip: base.qpip ?? { rate: 0, maxInsurable: 0 },
     employment: base.employment ?? 0,
     creditsPayroll: base.creditsPayroll ?? true,
@@ -45,12 +45,12 @@ export function provinceData(code, overrides) {
 }
 
 export function isProvince(code) {
-  return Object.hasOwn(TAX_2026.provinces, code);
+  return Object.hasOwn(TAX.provinces, code);
 }
 
 // Selector list: [{ code, name }, ...] in definition order.
 export function listProvinces() {
-  return Object.entries(TAX_2026.provinces).map(([code, p]) => ({
+  return Object.entries(TAX.provinces).map(([code, p]) => ({
     code,
     name: p.name,
   }));
@@ -86,12 +86,12 @@ export function payrollOn(salary, { cpp, ei, qpip }) {
 // `income` is taxable income and `pay` is payrollOn() for the salary behind it. Every calculation
 // below goes through federalTaxOn and provincialPartsOn, so none can drift from the others.
 export function federalCreditsOn(pay) {
-  const { federal } = TAX_2026;
+  const { federal } = TAX;
   return federal.bpa + pay.credited + Math.min(federal.employment, pay.salary);
 }
 
 function federalTaxOn(income, prov, pay) {
-  const { federal } = TAX_2026;
+  const { federal } = TAX;
   return Math.max(0, progressiveTax(income, federal.brackets) - federalCreditsOn(pay) * federal.creditRate) * (1 - prov.federalAbatement);
 }
 
@@ -120,7 +120,7 @@ function incomeTaxOn(income, prov, pay) {
 
 // Estimated RRSP room for a salary, to the cent, ignoring unused room from past years.
 export function rrspRoom(salary) {
-  return Math.round(Math.min(salary * RRSP_2026.rate, RRSP_2026.dollarLimit) * 100) / 100;
+  return Math.round(Math.min(salary * RRSP.rate, RRSP.dollarLimit) * 100) / 100;
 }
 
 // Dollar value of an employer RRSP match on the employee's own contribution.
@@ -171,7 +171,7 @@ export function computeTax(salary, enabled = {}, rrspContribution = 0, employerM
   const matchDeductible = !!employerMatch.deductible;
   const matchReducesNet = !!employerMatch.reducesNet;
   const totalRrsp = rrsp + match;
-  const prov = province || provinceData(TAX_2026.defaultProvince);
+  const prov = province || provinceData(TAX.defaultProvince);
   const pay = payrollOn(s, prov);
 
   const deductibleRrsp = rrsp + (matchDeductible ? match : 0);
@@ -266,7 +266,7 @@ function rateChangesBelow(income, prov, pay) {
   const { relief } = prov;
   const partsOn = (x) => provincialPartsOn(x, prov, pay);
   const points = [
-    ...TAX_2026.federal.brackets.map((b) => b.upTo),
+    ...TAX.federal.brackets.map((b) => b.upTo),
     ...prov.brackets.map((b) => b.upTo + workerDeductionOn(prov, pay)),
     // Where credits stop covering all of the tax, and where each surtax starts.
     largest((x) => federalTaxOn(x, prov, pay) <= 0, income),
@@ -288,7 +288,7 @@ function amountAtTopRate(income, prov, pay) {
 
 // RRSP "fill the bracket" guidance for a computeTax() result: a contribution comes off the top of
 // taxable income, so it saves the current marginal rate only until income drops into the next
-// bracket down. Same logic as the RRSP strategies screen (taxoptimize.ca).
+// bracket down. Same logic as taxoptimize.ca.
 export function rrspOptimalAdvice(tax, prov) {
   const { payroll: pay, taxableIncome } = tax;
   const room = rrspRoom(tax.gross);

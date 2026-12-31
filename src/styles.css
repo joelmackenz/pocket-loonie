@@ -4,7 +4,7 @@
 /* Ready-made themes only, none of daisyUI's components. Paired up in constants/appearance.js. */
 @plugin "daisyui" {
   include: none;
-  themes: bumblebee --default, coffee --prefersdark, winter, night, emerald, forest, garden, dracula, fantasy, synthwave;
+  themes: emerald --default, forest --prefersdark, bumblebee, coffee, winter, night, garden, dracula, fantasy, synthwave;
 }
 
 /*
@@ -242,9 +242,6 @@
   }
 
   .figures :is(td, th):not(:first-child) { @apply text-right; }
-
-  .sources { @apply mt-3 text-[0.8rem] text-muted; }
-  .sources a { @apply whitespace-nowrap; }
 
   /* ---------- Calculation tooltip (see components/Tooltip.jsx) ---------- */
   .has-calc-tooltip {

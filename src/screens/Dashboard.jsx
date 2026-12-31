@@ -1,16 +1,12 @@
-// Dashboard: the budget pie, its segments and templates, and the CSV backup.
+// Dashboard: the budget pie and its segments.
 import { BudgetPage, PerPeriod } from '../components/BudgetPage.jsx';
 import { BudgetPie } from '../components/BudgetPie.jsx';
 import { CalcNumber } from '../components/CalcNumber.jsx';
 import { SegmentEditor } from '../components/SegmentEditor.jsx';
 import { Tabs } from '../components/Tab.jsx';
-import { InfoTip } from '../components/Tooltip.jsx';
 import { CHART_DETAILS, PERIODS, SEGMENT_UNITS } from '../constants/budget.js';
-import { SAVE_DATA_TIP } from '../constants/tips.js';
-import { budgetToCsv } from '../data/budget-csv.js';
 import { allocated, periodDivisor } from '../domain/budget.js';
 import { useBudget } from '../hooks/useBudget.jsx';
-import { download } from '../utils/download.js';
 import { money } from '../utils/format.js';
 
 // What's left of take-home pay after the segments, or how far over it they are.
@@ -23,17 +19,20 @@ function LeftToAllocate() {
   const isOver = left <= -1;
   const isFull = Math.abs(left) < 1;
   const result = isOver ? `${amount(-left)} over` : amount(isFull ? 0 : left);
+  const { short } = PERIODS[budget.currentPeriod];
   const math = [
-    `Pre-tax income ${money(tax.gross)}/yr · ${province.name}`,
-    `Net take-home ${amount(tax.net)} − allocated segments ${amount(spent)}`,
-    `= ${result}${isOver ? '' : ' left to allocate'} per ${PERIODS[budget.currentPeriod].label}`,
+    ...(isOver ? [] : [<strong>{result} / {amount(tax.net)}</strong>]),
+    `Income before tax: ${money(tax.gross)}/yr (${province.name})`,
+    `Take-home: ${amount(tax.net)}/${short}`,
+    `Categories: ${amount(spent)}/${short}`,
+    'Estimate only',
   ];
 
   return (
-    <CalcNumber byProvince math={math} className="tour-left text-sm text-muted tabular-nums">
+    <CalcNumber math={math} className="tour-left text-sm text-muted tabular-nums">
       {isOver && <span className="text-danger">{result} your {amount(tax.net)}</span>}
       {isFull && 'Fully allocated'}
-      {!isOver && !isFull && `${result} / ${amount(tax.net)}`}
+      {!isOver && !isFull && `${result} left`}
     </CalcNumber>
   );
 }
@@ -57,24 +56,12 @@ export function Dashboard() {
 
       <section className="mt-8">
         <div className="mb-1 flex items-center justify-between gap-4">
-          <h2 className="mb-0 font-extrabold">Segments <PerPeriod /></h2>
+          <h2 className="mb-0 font-extrabold">Categories <PerPeriod /></h2>
           <Tabs className="shrink-0" label="Show amounts in" options={SEGMENT_UNITS} value={budget.segmentUnit} onChange={(segmentUnit) => update({ segmentUnit })} />
         </div>
-        <p className="text-right"><LeftToAllocate /></p>
+        <p className="text-right text-sm"><LeftToAllocate /> <PerPeriod /></p>
         <SegmentEditor />
       </section>
-
-      <div className="mt-8 pb-4 text-center">
-        {/* The icon hangs off the side, so the button itself is centered. */}
-        <div className="relative inline-block">
-          <button type="button" className="tour-save" onClick={() => download('pocket-loonie.csv', budgetToCsv(budget), 'text/csv')}>
-            Save data
-          </button>
-          <div className="absolute inset-y-0 left-full ml-2 flex items-center">
-            <InfoTip label="What Save data does" lines={SAVE_DATA_TIP} />
-          </div>
-        </div>
-      </div>
     </BudgetPage>
   );
 }

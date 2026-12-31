@@ -31,7 +31,7 @@ export function Tooltip({ anchor, lines, above = false, id }) {
   );
 }
 
-/** Text with a tooltip on hover, focus or tap. CalcNumber and ProvinceName are built on this. */
+/** Text with a tooltip on hover, focus or tap. CalcNumber is built on this. */
 export function Explained({ lines, className = '', children }) {
   const anchor = useRef(null);
   const id = useId();

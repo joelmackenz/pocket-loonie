@@ -1,0 +1,51 @@
+# Checks the CRA for new tax rates each June and December, and opens a pull request to review.
+name: Tax rates
+
+on:
+  schedule:
+    - cron: '0 15 15 6,12 *'
+  workflow_dispatch: # the "Run workflow" button on GitHub
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: rates
+        run: node scripts/update-tax-rates.js
+
+      - name: Open a pull request
+        run: |
+          git diff --quiet && exit 0
+          year=$(node -p "require('./src/constants/cra-rates.json').year")
+          branch="tax-rates-$year"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git commit -am "Update tax rates to $year"
+          git push --force origin "$branch"
+          [ -n "$(gh pr list --head "$branch" --json number --jq '.[].number')" ] && exit 0
+          cat > "$RUNNER_TEMP/body.md" <<BODY
+          The CRA has published its $year rates. Merge this on or after January 1, $year.
+
+          Update these by hand in \`src/constants/tax-rates.js\`, because they aren't in the CRA's tables:
+          - Quebec: brackets, basic amount, deduction for workers, and the year, date and link shown in the app
+          - British Columbia: where the tax reduction starts to shrink, and how fast
+          - Ontario: the LIFT credit and health premium
+          BODY
+          gh pr create --title "Update tax rates to $year" --body-file "$RUNNER_TEMP/body.md"
+
+      - name: Report mid-year changes
+        if: steps.rates.outputs.midyear == 'true'
+        run: |
+          gh issue create --title "Check the CRA's mid-year tax changes" --body "The CRA published new tables for July: https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/t4127-payroll-deductions-formulas/t4127-jul.html
+
+          They squeeze a full year's change into six months, so don't copy them as they are. Use the yearly rates: https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets/current-year.html"

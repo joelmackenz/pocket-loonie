@@ -13,14 +13,14 @@ export function RemoveSegmentDialog({ seg, onRemove, onClose }) {
   }
 
   return (
-    <Dialog title="Remove segment" onClose={onClose} footer={<button type="button" onClick={remove}>Remove</button>}>
+    <Dialog title="Remove category" onClose={onClose} footer={<button type="button" onClick={remove}>Remove</button>}>
       <p>
-        Are you sure you want to remove <strong>{seg.name || 'this segment'}</strong>
-        {seg.subsegments?.length > 0 && ' and its sub-segments'}? This can't be undone.
+        Are you sure you want to remove <strong>{seg.name || 'this category'}</strong>
+        {seg.subsegments?.length > 0 && ' and its sub-categories'}? This can't be undone.
       </p>
       <label className="mb-0">
         <input type="checkbox" checked={dontAsk} onChange={(e) => setDontAsk(e.target.checked)} />
-        Don't ask again when removing segments
+        Don't ask again when removing categories
       </label>
     </Dialog>
   );

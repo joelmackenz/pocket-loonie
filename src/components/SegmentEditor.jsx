@@ -1,20 +1,25 @@
 // The list of budget segments and sub-segments: edit, add, remove, expand and drag to reorder.
+// Its menu has the CSV backup, templates and color themes.
 // Amounts are kept in dollars per year, and shown per period or as a percentage.
-import { GripVertical, Plus } from 'lucide-react';
+import { GripVertical, Menu, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { SEGMENT_COLORS, UNALLOCATED_COLOR } from '../constants/budget.js';
+import { SAVE_DATA_TIP } from '../constants/tips.js';
+import { budgetToCsv } from '../data/budget-csv.js';
 import { isRemoveAlertOff } from '../data/remove-alert.js';
-import { editSubsegment, periodDivisor, resizeSegment, segmentAmount, subsTotal, unallocatedIn } from '../domain/budget.js';
+import { editSubsegment, periodDivisor, recolorSegment, resizeSegment, segmentAmount, subsTotal, unallocatedIn } from '../domain/budget.js';
 import { useBudget } from '../hooks/useBudget.jsx';
 import { useSortable } from '../hooks/useSortable.js';
+import { download } from '../utils/download.js';
 import { moveItem } from '../utils/move-item.js';
+import { ColorThemePicker } from './ColorThemePicker.jsx';
 import { Dropdown } from './Dropdown.jsx';
 import { ExpandButton } from './ExpandButton.jsx';
 import { NumberInput } from './NumberInput.jsx';
 import { RemoveButton } from './RemoveButton.jsx';
 import { RemoveSegmentDialog } from './RemoveSegmentDialog.jsx';
 import { TemplatePicker } from './TemplatePicker.jsx';
-import { Tooltip } from './Tooltip.jsx';
+import { InfoTip, Tooltip } from './Tooltip.jsx';
 
 const SUB_ROW = 'subsegment-row ledger-row text-muted';
 
@@ -76,7 +81,7 @@ function SubsegmentRow({ sub, onEdit, onRemove }) {
     <div className={SUB_ROW}>
       <span className="drag-handle grid cursor-grab place-items-center self-stretch select-none active:cursor-grabbing" title="Drag to reorder"><GripVertical /></span>
       <input className="size-5 justify-self-center" type="color" aria-label="Color" value={sub.color} onChange={(e) => onEdit({ color: e.target.value })} />
-      <NameInput label="Sub-segment" value={sub.name} onChange={(name) => onEdit({ name })} />
+      <NameInput label="Sub-category" value={sub.name} onChange={(name) => onEdit({ name })} />
       <AmountInput amount={sub.amount} onChange={(amount) => onEdit({ amount })} />
       <RemoveButton onClick={onRemove} />
     </div>
@@ -88,9 +93,9 @@ function UnallocatedRow({ seg, onRemove }) {
     <div className={`${SUB_ROW} subsegment-unallocated`}>
       <span />
       <input className="size-5 justify-self-center" type="color" aria-label="Color" value={UNALLOCATED_COLOR} disabled />
-      <input type="text" aria-label="Name" value="Unallocated" disabled />
+      <input type="text" aria-label="Sub-category" value="Unallocated" disabled />
       <AmountInput amount={unallocatedIn(seg)} disabled />
-      <RemoveButton title={`Remove unallocated (shrink ${seg.name} to its sub-segments)`} onClick={onRemove} />
+      <RemoveButton title={`Remove unallocated (shrink ${seg.name} to its sub-categories)`} onClick={onRemove} />
     </div>
   );
 }
@@ -113,9 +118,9 @@ function Subsegments({ seg, onChange }) {
       <button
         type="button"
         className="btn-quiet ml-17 inline-flex items-center gap-1 px-2 py-1.5 text-sm"
-        onClick={() => setSubs([...subs, { name: `Sub-segment ${subs.length + 1}`, amount: 0, color: nextColor(subs) }])}
+        onClick={() => onChange(recolorSegment({ ...seg, subsegments: [...subs, { name: `Sub-category ${subs.length + 1}`, amount: 0 }] }, seg.color))}
       >
-        <Plus />Add sub-segment
+        <Plus />Add sub-category
       </button>
     </div>
   );
@@ -139,12 +144,12 @@ function Segment({ seg, onChange, onRemove }) {
         <ExpandButton
           className="expand-toggle cursor-grab"
           expanded={!!seg.expanded}
-          label="Sub-segments"
+          label="Sub-categories"
           title="Drag to reorder · click to expand"
           onClick={() => onChange({ ...seg, expanded: !seg.expanded })}
         />
         <input type="color" aria-label="Color" value={seg.color} onChange={(e) => onChange({ ...seg, color: e.target.value })} />
-        <NameInput className="font-medium" label="Segment" value={seg.name} onChange={(name) => onChange({ ...seg, name })} />
+        <NameInput className="font-medium" label="Category" value={seg.name} onChange={(name) => onChange({ ...seg, name })} />
         <AmountInput
           ref={amountInput}
           amount={segmentAmount(seg)}
@@ -156,30 +161,37 @@ function Segment({ seg, onChange, onRemove }) {
       </div>
       {removing && <RemoveSegmentDialog seg={seg} onRemove={onRemove} onClose={() => setRemoving(false)} />}
       {seg.expanded && <Subsegments seg={seg} onChange={onChange} />}
-      {shrinking && <Tooltip anchor={amountInput} above lines={['The sub-segments are going down too, each by the same share.']} />}
+      {shrinking && <Tooltip anchor={amountInput} above lines={['The sub-categories are going down too, each by the same share.']} />}
     </div>
   );
 }
 
-// The plus button's menu.
-function AddMenu({ onNewSegment, onNewTemplate }) {
+// The menu across from the plus button. It opens upward, because it's at the bottom of the page.
+function BudgetMenu({ onNewTemplate, onNewColorTheme }) {
   const menu = useRef(null);
-  const item = (label, onPick) => (
-    <li>
-      <button type="button" className="btn-quiet w-full text-left" onClick={() => { menu.current.open = false; onPick(); }}>{label}</button>
+  const { budget } = useBudget();
+  const item = (label, onPick, tip) => (
+    <li className="flex items-center gap-1">
+      <button type="button" className="btn-quiet flex-1 text-left" onClick={() => { menu.current.open = false; onPick(); }}>{label}</button>
+      {tip}
     </li>
   );
 
   return (
     <Dropdown
-      button={<Plus />}
-      label="Add"
-      className="tour-add mt-4 w-fit [&>summary]:border [&>summary]:border-field [&>summary]:bg-card"
-      menuClassName="right-auto left-0"
+      button={<Menu />}
+      label="Budget menu"
+      className="tour-save [&>summary]:border [&>summary]:border-field [&>summary]:bg-card"
+      menuClassName="bottom-full mt-0 mb-1"
       ref={menu}
     >
-      {item('New segment', onNewSegment)}
+      {item(
+        'Save data',
+        () => download('pocket-loonie.csv', budgetToCsv(budget), 'text/csv'),
+        <InfoTip label="What Save data does" lines={SAVE_DATA_TIP} />
+      )}
       {item('New template', onNewTemplate)}
+      {item('New colour theme', onNewColorTheme)}
     </Dropdown>
   );
 }
@@ -189,6 +201,7 @@ export function SegmentEditor() {
   const { segments } = budget;
   const setSegments = (next) => update({ segments: next });
   const [pickingTemplate, setPickingTemplate] = useState(false);
+  const [pickingColors, setPickingColors] = useState(false);
   const list = useSortable({
     draggable: '.segment-wrap',
     handle: '.expand-toggle',
@@ -205,11 +218,20 @@ export function SegmentEditor() {
       {segments.length === 0 && (
         <button type="button" className="btn-outline mx-auto block" onClick={() => setPickingTemplate(true)}>Start from a template</button>
       )}
-      <AddMenu
-        onNewSegment={() => setSegments([...segments, { name: `Segment ${segments.length + 1}`, amount: 0, color: nextColor(segments) }])}
-        onNewTemplate={() => setPickingTemplate(true)}
-      />
+      <div className="mt-4 flex items-center justify-between">
+        <button
+          type="button"
+          className="tour-add btn-outline grid p-2 text-muted hover:text-ink"
+          aria-label="Add category"
+          title="Add category"
+          onClick={() => setSegments([...segments, { name: `Category ${segments.length + 1}`, amount: 0, color: nextColor(segments) }])}
+        >
+          <Plus />
+        </button>
+        <BudgetMenu onNewTemplate={() => setPickingTemplate(true)} onNewColorTheme={() => setPickingColors(true)} />
+      </div>
       {pickingTemplate && <TemplatePicker onClose={() => setPickingTemplate(false)} />}
+      {pickingColors && <ColorThemePicker onClose={() => setPickingColors(false)} />}
     </>
   );
 }

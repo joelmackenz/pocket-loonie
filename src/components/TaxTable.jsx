@@ -1,6 +1,6 @@
 // Gross salary to take-home pay for the selected period, with the math behind each number.
 import { PERIODS, TAX_GROUP } from '../constants/budget.js';
-import { TAX_2026 } from '../constants/tax-2026.js';
+import { TAX } from '../constants/tax-rates.js';
 import { REFUND_TIP } from '../constants/tips.js';
 import { periodDivisor, rrspReturnPct } from '../domain/budget.js';
 import { explainProgressiveTax, federalCreditsOn } from '../domain/tax.js';
@@ -14,7 +14,7 @@ const exact = (n) => `$${n.toFixed(0)}`;
 
 // Each of these explains one number, from the same figures and brackets the calculation used.
 function explainTaxes(tax, prov) {
-  const { federal } = TAX_2026;
+  const { federal } = TAX;
   const { cpp, ei, qpip } = prov;
   const inQuebec = prov.code === 'QC';
   const gross = exact(tax.gross);

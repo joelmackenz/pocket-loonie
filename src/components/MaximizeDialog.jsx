@@ -4,7 +4,7 @@ import { RRSP_STRATEGIES } from '../constants/budget.js';
 import { budgetTax } from '../domain/budget.js';
 import { maxRrspContribution } from '../domain/tax.js';
 import { useBudget } from '../hooks/useBudget.jsx';
-import { money, pct1 } from '../utils/format.js';
+import { money } from '../utils/format.js';
 import { Dialog, RadioGroup } from './Dialog.jsx';
 
 export function MaximizeDialog({ onClose }) {
@@ -13,7 +13,7 @@ export function MaximizeDialog({ onClose }) {
 
   // Goes through the real tax calculation, so it matches what the table shows on Apply.
   const contribution = maxRrspContribution(budget.salary, strategy, budget.employerMatch, province);
-  const { rrspTaxSavings, deductibleRrsp } = budgetTax(budget, contribution);
+  const { rrspTaxSavings } = budgetTax(budget, contribution);
 
   function apply() {
     update({ rrspContribution: contribution });
@@ -23,20 +23,15 @@ export function MaximizeDialog({ onClose }) {
   return (
     <Dialog title="Maximize RRSP tax savings" onClose={onClose} footer={<button type="button" onClick={apply}>Apply</button>}>
       <p className="rounded bg-note px-3 py-2">
-        ⚠️ This will <strong>replace</strong> your current annual RRSP contribution of{' '}
-        <strong>{money(Math.max(0, Number(budget.rrspContribution) || 0))}</strong> with the amount below.
+        Replaces your current <strong>{money(Math.max(0, Number(budget.rrspContribution) || 0))}/yr</strong>.
       </p>
 
       <RadioGroup legend="Strategy" name="maximize-strategy" options={RRSP_STRATEGIES} value={strategy} onChange={setStrategy} />
 
       <p className="mt-4">
-        New RRSP contribution: <strong className="text-lg">{money(contribution)}/yr</strong>
+        New contribution: <strong className="text-lg">{money(contribution)}/yr</strong>
         <br />
-        <small>
-          {contribution > 0
-            ? `≈ ${money(rrspTaxSavings)}/yr in tax savings (${pct1((rrspTaxSavings / deductibleRrsp) * 100)}% of deductible contributions).`
-            : 'No contribution saves tax at this income.'}
-        </small>
+        {contribution > 0 ? <>Tax savings: about <strong>{money(rrspTaxSavings)}/yr</strong></> : 'No tax to save at this income.'}
       </p>
     </Dialog>
   );

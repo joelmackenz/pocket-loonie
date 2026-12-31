@@ -52,7 +52,7 @@ function TemplateDialog({ onImport, onClose }) {
 
   return (
     <Dialog title="Budget templates" closeLabel="Close" onClose={onClose}>
-      <p>A template is a ready-made budget. Picking one replaces your current segments.</p>
+      <p>A template is a ready-made budget. Picking one replaces your current categories.</p>
       <ul className="list-none pl-0">
         {Object.entries(templates).map(([name, segments]) => (
           <li key={name} className="mb-2 flex gap-2">
@@ -65,9 +65,9 @@ function TemplateDialog({ onImport, onClose }) {
         ))}
       </ul>
 
-      <label htmlFor="template-name">Save your current segments as a template</label>
+      <label htmlFor="budget-template">Save your current categories as a template</label>
       <div className="mb-4 flex gap-2">
-        <input id="template-name" className="mb-0" type="text" placeholder="Template name" value={newName} onChange={(e) => setNewName(e.target.value)} />
+        <input id="budget-template" className="mb-0" type="text" autoComplete="off" placeholder="Budget template" value={newName} onChange={(e) => setNewName(e.target.value)} />
         <button type="button" className="shrink-0" onClick={save}>Save</button>
       </div>
 

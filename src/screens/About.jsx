@@ -24,8 +24,8 @@ export function About() {
         on this device, in this browser.
       </p>
       <p>
-        You can download a copy of your budget at any time with the <strong>Save data</strong> button at the bottom of
-        the Dashboard.
+        You can download a copy of your budget at any time with <strong>Save data</strong>, in the menu below your
+        categories on the Dashboard.
       </p>
       <h2 className="mt-8">Attributions</h2>
       <p>

@@ -73,7 +73,7 @@ export function ProvinceRatesDialog({ onClose }) {
       }
     >
       <p className="rounded bg-note px-3 py-2">
-        ⚠️ Overrides the built-in 2026 numbers for this province, on this device only. Use{' '}
+        ⚠️ Overrides the built-in numbers for this province, on this device only. Use{' '}
         <strong>Reset to defaults</strong> to restore them.
       </p>
 

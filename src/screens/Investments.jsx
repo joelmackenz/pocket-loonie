@@ -2,6 +2,7 @@
 import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { GrowthChart, GrowthKey } from '../components/GrowthChart.jsx';
+import { NotAdvice } from '../components/NotAdvice.jsx';
 import { OptionCard } from '../components/OptionCard.jsx';
 import { PageTitle } from '../components/PageTitle.jsx';
 import { ADDED_OPTION, DEFAULT_OPTION, OPTION_NAMES } from '../constants/investments.js';
@@ -89,7 +90,7 @@ export function Investments() {
           Estimates only — assumes a constant annual return compounded monthly, with contributions at month end. Ignores
           inflation, taxes on gains, and fees.
         </small>
-        <small className="mt-4 block rounded bg-note px-3 py-2 font-bold text-danger">Not financial advice.</small>
+        <NotAdvice />
       </section>
     </main>
   );

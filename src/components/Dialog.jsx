@@ -34,7 +34,7 @@ export function RadioGroup({ legend, name, options, value, onChange, children })
         <label key={option.value}>
           <input type="radio" name={name} checked={option.value === value} onChange={() => onChange(option.value)} />
           {option.label}
-          {option.hint && <small> — {option.hint}</small>}
+          {option.hint && <small className="ml-11 list-item list-disc text-muted">{option.hint}</small>}
         </label>
       ))}
       {children}

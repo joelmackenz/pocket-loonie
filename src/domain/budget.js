@@ -1,5 +1,5 @@
 // Budget calculations: pure functions over the saved budget (see DEFAULT_BUDGET).
-import { DEFAULT_TEMPLATES, PERIODS, RRSP_PERIODS, SAVINGS_BENCHMARKS, STARTER_TEMPLATE, TAX_GROUP, UNALLOCATED_COLOR } from '../constants/budget.js';
+import { DEFAULT_TEMPLATES, PERIODS, RRSP_PERIODS, STARTER_TEMPLATE, TAX_GROUP, UNALLOCATED_COLOR } from '../constants/budget.js';
 import { computeTax, employerMatchAmount, isProvince, provinceData } from './tax.js';
 
 /** The budget's province, including any rates the user edited. */
@@ -72,6 +72,18 @@ export function editSubsegment(seg, j, patch) {
   return { ...edited, amount: segmentAmount(edited) };
 }
 
+/** `hex` (#rrggbb) mixed with white. `share` is how much white, from 0 to 1. */
+function lighten(hex, share) {
+  const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `#${channels.map((c) => Math.round(c + (255 - c) * share).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** `seg` in a new color. Its first sub-segment gets the same color, and the rest evenly spaced, ever lighter shades. */
+export function recolorSegment(seg, color) {
+  if (!seg.subsegments?.length) return { ...seg, color };
+  return { ...seg, color, subsegments: seg.subsegments.map((sub, j) => ({ ...sub, color: lighten(color, j / seg.subsegments.length) })) };
+}
+
 // Converts a template's `pct`/`pctOf` segments into plain dollar amounts against the given
 // tax breakdown (and a sub-segment's `pct` into a share of its *parent's* resolved amount).
 // Segments/sub-segments that already carry a fixed `amount` pass through as-is. Output never
@@ -121,13 +133,6 @@ export function pieSlices(budget, t) {
   // See-through (the 66), so it suits light and dark.
   if (rest > 0.001) slices.push({ label: 'Unallocated take-home', amount: rest, color: `${UNALLOCATED_COLOR}66` });
   return slices;
-}
-
-// ---------- Recommendations ----------
-/** The recommended savings rate for an income, with its yearly dollar range. */
-export function savingsBenchmark(gross) {
-  const tier = SAVINGS_BENCHMARKS.find((b) => gross <= b.max);
-  return { ...tier, low: gross * tier.minRate, high: gross * tier.maxRate };
 }
 
 /** Percent of deductible RRSP dollars that comes back as tax savings. */

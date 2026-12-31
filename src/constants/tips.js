@@ -1,4 +1,4 @@
-/** Shown on every province name, and on numbers that depend on the province. */
+/** Shown on numbers that depend on the province. */
 export const PROVINCE_TIP = [
   'Change your province in the main menu to update these numbers.',
   'Double-check any number on official government websites.',
@@ -10,10 +10,10 @@ export const GET_STARTED_PROVINCE_TIP = [
   'You can change it later in the main menu.',
 ];
 
-/** Shown by the info icon next to Dashboard's "Save data" button. */
+/** Shown by the info icon next to "Save data" in Dashboard's budget menu. */
 export const SAVE_DATA_TIP = [
   'Downloads your budget as a CSV file: a simple table you can open in Excel, Google Sheets or Numbers.',
-  'Keep it as a backup. To load it again, press the + button on this page, then "New template" and "Upload CSV".',
+  'Keep it as a backup. To load it again, open this menu and press "New template" and "Upload CSV".',
   "It doesn't include your saved templates or your Investments numbers.",
 ];
 

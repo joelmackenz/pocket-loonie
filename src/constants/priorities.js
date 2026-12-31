@@ -39,4 +39,14 @@ export const PRIORITIES = [
       { key: 'years', label: 'Investment horizon (years)', type: 'number', min: 1, max: MAX_YEARS, step: 1, default: 25 },
     ],
   },
+  {
+    id: 'rrsp',
+    icon: '🧾',
+    label: 'Maximize RRSP and tax return',
+    desc: 'See how RRSP contributions change your tax.',
+    destination: ROUTES.income,
+    fields: [
+      { key: 'salary', label: 'Gross annual salary', type: 'money', min: 0, step: 1000, default: 65000 },
+    ],
+  },
 ];

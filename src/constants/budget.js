@@ -1,6 +1,16 @@
-import { TAX_2026 } from './tax-2026.js';
+import { TAX } from './tax-rates.js';
 
 export const SEGMENT_COLORS = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#9333ea', '#0891b2', '#db2777', '#65a30d'];
+
+// Ready-made colors for the main categories, used in order.
+export const COLOR_THEMES = {
+  Classic: SEGMENT_COLORS,
+  Pastel: ['#93c5fd', '#86efac', '#fcd34d', '#fca5a5', '#d8b4fe', '#67e8f9', '#f9a8d4', '#bef264'],
+  Ocean: ['#0369a1', '#2dd4bf', '#6366f1', '#38bdf8', '#0f766e', '#818cf8', '#0891b2', '#a5b4fc'],
+  Sunset: ['#dc2626', '#f59e0b', '#be185d', '#fb923c', '#7c3aed', '#f472b6', '#b45309', '#fcd34d'],
+  Forest: ['#15803d', '#ca8a04', '#0f766e', '#a3e635', '#92400e', '#4ade80', '#65a30d', '#d6a35c'],
+};
+
 export const UNALLOCATED_COLOR = '#9ca3af';
 
 // Federal and provincial tax, CPP and EI are calculated separately but shown and switched on or
@@ -14,16 +24,6 @@ export const TAX_NOTES = {
   ON: "CPP, CPP2, EI and Ontario's health premium.",
   QC: 'QPP, QPP2, EI and QPIP. Leaves out low-income tax breaks from your province.',
 };
-
-// Recommended savings rate by gross income tier (wildandfreetools.com salary breakdown guide).
-// minRate/maxRate (fractions of gross) back the dollar-amount hint; label is the display form.
-export const SAVINGS_BENCHMARKS = [
-  { max: 50000, minRate: 0.05, maxRate: 0.1, label: '5–10%' },
-  { max: 75000, minRate: 0.1, maxRate: 0.15, label: '10–15%' },
-  { max: 100000, minRate: 0.15, maxRate: 0.2, label: '15–20%' },
-  { max: 150000, minRate: 0.2, maxRate: 0.25, label: '20–25%' },
-  { max: Infinity, minRate: 0.25, maxRate: 0.35, label: '25–35%+' },
-];
 
 // Period divisors from an annual figure. Day/hour/minute have two bases since "a day's pay"
 // is ambiguous: work-basis assumes 260 8hr workdays/yr (2080 hrs, 40h x 52), calendar-basis
@@ -44,9 +44,12 @@ export const TIME_BASES = { work: 'Work days', calendar: 'Calendar days' };
 // How often an RRSP contribution can be entered, by key of PERIODS.
 export const RRSP_PERIODS = { year: 'Annual', month: 'Monthly', biweek: 'Every 2 weeks' };
 
+// Buttons that fill in an RRSP contribution, as a percent of gross salary.
+export const RRSP_PERCENTS = [10, 15];
+
 export const SEGMENT_UNITS = { dollars: '$', percent: '%' };
 
-export const CHART_DETAILS = { category: 'By category', sub: 'By sub-segment' };
+export const CHART_DETAILS = { category: 'By category', sub: 'By sub-category' };
 
 // Default budget templates. Segments with `pct`/`pctOf` scale to the user's actual
 // income at load time (wildandfreetools.com salary breakdown guide); segments with a
@@ -108,8 +111,8 @@ export const DEFAULT_TEMPLATES = {
 
 // Ways to pick an RRSP contribution; see maxRrspContribution in domain/tax.js.
 export const RRSP_STRATEGIES = [
-  { value: 'maxSavings', label: 'Maximum total tax saved', hint: 'use your full estimated RRSP room, or stop sooner if extra dollars save no tax' },
-  { value: 'fillBracket', label: 'Fill the current tax bracket', hint: 'keep the per-dollar savings rate at your top marginal rate' },
+  { value: 'maxSavings', label: 'Maximum total tax saved', hint: 'Up to your full estimated RRSP room' },
+  { value: 'fillBracket', label: 'Fill the current tax bracket', hint: 'Stops where your tax rate drops' },
 ];
 
 // Limits on an employer's RRSP match; see employerMatchAmount in domain/tax.js.
@@ -142,6 +145,6 @@ export const DEFAULT_BUDGET = {
   sliceVisibility: {}, // pie slice label -> shown or hidden
   segmentUnit: 'dollars', // 'dollars' | 'percent' (of take-home pay): how segment amounts are shown
   chartDetail: 'category', // 'category' = top-level segments, 'sub' = expand into sub-segments
-  province: TAX_2026.defaultProvince,
+  province: TAX.defaultProvince,
   provinceOverrides: {}, // edited tax rates by province code: { brackets?, bpa?, creditRate? }
 };

@@ -1,6 +1,7 @@
 // The shared nav, and the screen matching the URL hash.
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { SiteNav } from './components/SiteNav.jsx';
+import { Version } from './components/Version.jsx';
 import { Walkthrough } from './components/Walkthrough.jsx';
 import { ROUTES } from './constants/routes.js';
 import { TOURS } from './constants/tours.js';
@@ -11,15 +12,17 @@ import { Dashboard } from './screens/Dashboard.jsx';
 import { IncomeTax } from './screens/IncomeTax.jsx';
 import { GetStarted } from './screens/GetStarted.jsx';
 import { Investments } from './screens/Investments.jsx';
-import { RrspStrategies } from './screens/RrspStrategies.jsx';
+import { TaxLinks } from './screens/TaxLinks.jsx';
+import { SaveAsApp } from './screens/SaveAsApp.jsx';
 
 const SCREENS = {
   [ROUTES.getStarted]: { title: 'Get started — Pocket Loonie', Screen: GetStarted },
   [ROUTES.dashboard]: { title: 'Dashboard — Pocket Loonie', Screen: Dashboard },
   [ROUTES.income]: { title: 'RRSP planner — Pocket Loonie', Screen: IncomeTax },
   [ROUTES.investments]: { title: 'Investment Planner — Pocket Loonie', Screen: Investments },
-  [ROUTES.tips]: { title: 'RRSP strategies — Pocket Loonie', Screen: RrspStrategies },
+  [ROUTES.tips]: { title: 'RRSP & tax links — Pocket Loonie', Screen: TaxLinks },
   [ROUTES.about]: { title: 'About — Pocket Loonie', Screen: About },
+  [ROUTES.saveAsApp]: { title: 'Save As Phone App — Pocket Loonie', Screen: SaveAsApp },
 };
 
 // Stays up until the thing that failed to save goes through.
@@ -66,6 +69,7 @@ export function App() {
       <SaveWarning />
       <SiteNav route={route} />
       {!skipGetStarted && <Screen onFinish={setTouring} />}
+      <Version />
       {touring === route && TOURS[route] && <Walkthrough steps={TOURS[route]} onClose={() => setTouring(null)} />}
     </>
   );
