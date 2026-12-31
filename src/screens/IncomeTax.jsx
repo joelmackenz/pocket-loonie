@@ -7,6 +7,7 @@ import { NotAdvice } from '../components/NotAdvice.jsx';
 import { MoneyInput } from '../components/NumberInput.jsx';
 import { ProvinceRatesDialog } from '../components/ProvinceRatesDialog.jsx';
 import { ProvinceSelect } from '../components/ProvinceSelect.jsx';
+import { RemoveButton } from '../components/RemoveButton.jsx';
 import { RrspOptimizer } from '../components/RrspOptimizer.jsx';
 import { Tabs } from '../components/Tab.jsx';
 import { TaxRatesNote } from '../components/TaxRatesNote.jsx';
@@ -65,11 +66,19 @@ function UnusedRoom() {
   const [open, setOpen] = useState(hasRoom);
   if (!open) return <button type="button" className="btn-outline btn-small mb-2 block" onClick={() => setOpen(true)}>Add unused RRSP room</button>;
 
+  function remove() {
+    update({ rrspUnusedRoom: 0 });
+    setOpen(false);
+  }
+
   return (
     <>
-      <div className="flex items-center gap-1">
-        <label htmlFor="rrsp-unused-room">Unused RRSP room from past years</label>
-        <InfoTip label="What unused RRSP room is" lines={UNUSED_ROOM_TIP} />
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1">
+          <label htmlFor="rrsp-unused-room">Unused RRSP room from past years</label>
+          <InfoTip label="What unused RRSP room is" lines={UNUSED_ROOM_TIP} />
+        </div>
+        <RemoveButton title="Remove unused RRSP room" onClick={remove} />
       </div>
       <MoneyInput
         id="rrsp-unused-room"
