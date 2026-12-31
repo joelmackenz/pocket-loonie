@@ -111,6 +111,9 @@ function RrspWarning() {
 
 function EmployerMatch({ onEdit }) {
   const { budget: { employerMatch: match }, update } = useBudget();
+  const setEnabled = (enabled) => update({ employerMatch: { ...match, enabled } });
+  if (!match.enabled) return <button type="button" className="btn-outline btn-small mb-2 block" onClick={() => setEnabled(true)}>Add employer RRSP match</button>;
+
   const cap = {
     dollar: `capped at ${money(match.capValue)}/yr`,
     salaryPct: `on contributions up to ${match.capValue}% of salary`,
@@ -118,18 +121,14 @@ function EmployerMatch({ onEdit }) {
 
   return (
     <>
-      <div className="mt-2.5 mb-1 flex items-center justify-between gap-2">
-        <label className="mb-0">
-          <input type="checkbox" checked={match.enabled} onChange={(e) => update({ employerMatch: { ...match, enabled: e.target.checked } })} />
-          Employer RRSP match
-        </label>
-        {match.enabled && <button type="button" className="btn-quiet btn-small shrink-0" onClick={onEdit}>Edit match…</button>}
+      <div className="mt-2.5 mb-1 flex items-center gap-2">
+        <span className="mr-auto">Employer RRSP match</span>
+        <button type="button" className="btn-quiet btn-small shrink-0" onClick={onEdit}>Edit match…</button>
+        <RemoveButton title="Remove employer RRSP match" onClick={() => setEnabled(false)} />
       </div>
-      {match.enabled && (
-        <small className="block text-muted">
-          {match.rate}% match, {cap} · {match.deductible ? 'tax-deductible' : 'tax-neutral'}, {match.reducesNet ? 'reduces net cash' : 'employer-funded'}.
-        </small>
-      )}
+      <small className="block text-muted">
+        {match.rate}% match, {cap} · {match.deductible ? 'tax-deductible' : 'tax-neutral'}, {match.reducesNet ? 'reduces net cash' : 'employer-funded'}.
+      </small>
     </>
   );
 }
