@@ -1,3 +1,4 @@
+import { dollars } from '../utils/format.js';
 import { TAX } from './tax-rates.js';
 
 export const SEGMENT_COLORS = ['#3f76ea', '#48ae62', '#fcb150', '#e04d44', '#9c54ea', '#429dba', '#e04e85', '#79af43'];
@@ -109,10 +110,22 @@ export const DEFAULT_TEMPLATES = {
   ],
 };
 
+// The federal rate falls the most below the second and third brackets, so stopping there matters most.
+const [lowest, second, third] = TAX.federal.brackets;
+const ratePct = ({ rate }) => `${Number((rate * 100).toFixed(1))}%`;
+
 // Ways to pick an RRSP contribution; see maxRrspContribution in domain/tax.js.
 export const RRSP_STRATEGIES = [
-  { value: 'maxSavings', label: 'Maximum total tax saved', hint: 'Up to your full estimated RRSP room' },
-  { value: 'fillBracket', label: 'Fill the current tax bracket', hint: 'Stops where your tax rate drops. Usually the highest percentage of your RRSP money back in tax savings.' },
+  { value: 'maxSavings', label: 'Maximum total tax saved', hints: ['Up to your full estimated RRSP room'] },
+  {
+    value: 'fillBracket',
+    label: 'Fill the current tax bracket',
+    hints: [
+      'Stops where your tax rate drops.',
+      'Usually the highest percentage of your RRSP money back in tax savings.',
+      `Most valuable in the ${ratePct(second)} and ${ratePct(third)} federal brackets (taxable income of ${dollars(lowest.upTo)} to ${dollars(third.upTo)}), where the rate drops the most.`,
+    ],
+  },
 ];
 
 // Limits on an employer's RRSP match; see employerMatchAmount in domain/tax.js.

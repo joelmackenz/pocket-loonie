@@ -25,7 +25,7 @@ export function Dialog({ title, onClose, closeLabel = 'Cancel', footer, children
   );
 }
 
-/** A titled list of choices. `options` is [{ value, label, hint? }], and `onChange` gets the value. */
+/** A titled list of choices. `options` is [{ value, label, hints? }], and `onChange` gets the value. */
 export function RadioGroup({ legend, name, options, value, onChange, children }) {
   return (
     <fieldset>
@@ -34,7 +34,7 @@ export function RadioGroup({ legend, name, options, value, onChange, children })
         <label key={option.value}>
           <input type="radio" name={name} checked={option.value === value} onChange={() => onChange(option.value)} />
           {option.label}
-          {option.hint && <small className="ml-11 list-item list-disc text-muted">{option.hint}</small>}
+          {option.hints?.map((hint) => <small key={hint} className="ml-11 list-item list-disc text-muted">{hint}</small>)}
         </label>
       ))}
       {children}
