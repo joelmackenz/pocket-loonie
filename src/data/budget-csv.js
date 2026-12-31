@@ -13,6 +13,7 @@ export function budgetToCsv(budget) {
     ['type', 'name', 'color', 'value', 'expanded', 'category'],
     ['setting', 'salary', '', budget.salary, ''],
     ['setting', 'rrspContribution', '', budget.rrspContribution, ''],
+    ['setting', 'rrspUnusedRoom', '', budget.rrspUnusedRoom, ''],
     ['setting', 'rrspPeriod', '', budget.rrspPeriod, ''],
     ['setting', 'period', '', budget.currentPeriod, ''],
     ['setting', 'timeBasis', '', budget.timeBasis, ''],
@@ -67,6 +68,7 @@ function parseCSVText(text) {
 const SETTINGS = {
   salary: (budget, value) => { budget.salary = value; },
   rrspContribution: (budget, value) => { budget.rrspContribution = value; },
+  rrspUnusedRoom: (budget, value) => { budget.rrspUnusedRoom = value; },
   rrspPeriod: (budget, value) => { budget.rrspPeriod = value; },
   period: (budget, value) => { budget.currentPeriod = value; },
   timeBasis: (budget, value) => { budget.timeBasis = value; },

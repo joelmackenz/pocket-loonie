@@ -161,6 +161,7 @@ export function mergeBudget(budget, saved) {
   const merged = { ...budget };
   if (saved.salary != null) merged.salary = saved.salary;
   if (saved.rrspContribution != null) merged.rrspContribution = saved.rrspContribution;
+  if (saved.rrspUnusedRoom != null) merged.rrspUnusedRoom = saved.rrspUnusedRoom;
   if (Object.hasOwn(RRSP_PERIODS, saved.rrspPeriod)) merged.rrspPeriod = saved.rrspPeriod;
   if (Array.isArray(saved.segments)) merged.segments = saved.segments;
   if (typeof saved.taxesEnabled === 'boolean') merged.taxesEnabled = saved.taxesEnabled;

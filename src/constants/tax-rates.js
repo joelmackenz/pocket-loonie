@@ -81,7 +81,7 @@ export const TAX = {
 };
 
 // RRSP deduction room: 18% of earned income, capped at the CRA's dollar limit.
-// Ignores any prior-year carry-forward room, which this app has no way to know.
+// Room left over from past years is typed in by the user (`rrspUnusedRoom` in the budget).
 export const RRSP = {
   rate: 0.18,
   dollarLimit: cra.rrspLimit,

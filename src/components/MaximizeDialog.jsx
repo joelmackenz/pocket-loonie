@@ -12,7 +12,7 @@ export function MaximizeDialog({ onClose }) {
   const [strategy, setStrategy] = useState(RRSP_STRATEGIES[0].value);
 
   // Goes through the real tax calculation, so it matches what the table shows on Apply.
-  const contribution = maxRrspContribution(budget.salary, strategy, budget.employerMatch, province);
+  const contribution = maxRrspContribution(budget.salary, strategy, budget.employerMatch, province, budget.rrspUnusedRoom);
   const { rrspTaxSavings } = budgetTax(budget, contribution);
 
   function apply() {

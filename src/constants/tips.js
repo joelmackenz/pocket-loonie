@@ -13,6 +13,13 @@ export const GET_STARTED_PROVINCE_TIP = [
 /** Shown by the info icon next to Get started's salary. */
 export const GROSS_SALARY_TIP = ['Your salary before taxes.'];
 
+/** Shown by the info icon next to the RRSP planner's unused room. */
+export const UNUSED_ROOM_TIP = [
+  'RRSP room you didn\'t use in past years carries forward, and adds to the most you can contribute.',
+  'Find it on your latest notice of assessment, or in CRA My Account: the unused deduction limit at the end of last year.',
+  "Leave out this year's new room (the app adds it) and any contributions you haven't deducted yet.",
+];
+
 /** Shown by the info icon next to "Save data" in Dashboard's budget menu. */
 export const SAVE_DATA_TIP = [
   'Downloads your budget as a CSV file: a simple table you can open in Excel, Google Sheets or Numbers.',

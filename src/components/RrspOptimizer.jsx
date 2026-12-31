@@ -28,10 +28,10 @@ function Advice({ advice, ratePct }) {
 }
 
 export function RrspOptimizer() {
-  const { tax, province } = useBudget();
+  const { budget: { rrspUnusedRoom }, tax, province } = useBudget();
   if (tax.gross <= 0) return null;
 
-  const advice = rrspOptimalAdvice(tax, province);
+  const advice = rrspOptimalAdvice(tax, province, rrspUnusedRoom);
   const ratePct = `${(advice.marginalRate * 100).toFixed(1)}%`;
 
   const rateMath = [
@@ -39,9 +39,9 @@ export function RrspOptimizer() {
     `= ${ratePct} combined, on taxable income ${dollars(tax.taxableIncome)}`,
   ];
   const roomMath = [
-    `${ROOM_PCT} of gross salary, capped at the ${TAX.year} dollar limit:`,
-    `min(${dollars(tax.gross)} × ${ROOM_PCT}, ${money(RRSP.dollarLimit)}) = ${money(advice.room)}`,
-    'Ignores prior-year carry-forward room — check CRA My Account for your real figure.',
+    `${ROOM_PCT} of gross salary, capped at the ${TAX.year} dollar limit, plus unused room from past years:`,
+    `min(${dollars(tax.gross)} × ${ROOM_PCT}, ${money(RRSP.dollarLimit)}) + ${money(Math.max(0, Number(rrspUnusedRoom) || 0))} = ${money(advice.room)}`,
+    'Check CRA My Account for your real figure.',
   ];
   const remainingMath = [`Room ${money(advice.room)} − contributions ${money(tax.totalRrsp)} = ${money(advice.roomRemaining)}`];
 

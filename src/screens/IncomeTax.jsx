@@ -11,8 +11,10 @@ import { RrspOptimizer } from '../components/RrspOptimizer.jsx';
 import { Tabs } from '../components/Tab.jsx';
 import { TaxRatesNote } from '../components/TaxRatesNote.jsx';
 import { TaxTable } from '../components/TaxTable.jsx';
+import { InfoTip } from '../components/Tooltip.jsx';
 import { PERIODS, RRSP_PERCENTS, RRSP_PERIODS, TAX_NOTES } from '../constants/budget.js';
 import { RRSP } from '../constants/tax-rates.js';
+import { UNUSED_ROOM_TIP } from '../constants/tips.js';
 import { rrspRoom } from '../domain/tax.js';
 import { useBudget } from '../hooks/useBudget.jsx';
 import { money, toCents } from '../utils/format.js';
@@ -56,16 +58,29 @@ function RrspContribution() {
   );
 }
 
+function UnusedRoom() {
+  const { budget, update } = useBudget();
+  return (
+    <>
+      <div className="flex items-center gap-1">
+        <label htmlFor="rrsp-unused-room">Unused RRSP room from past years</label>
+        <InfoTip label="What unused RRSP room is" lines={UNUSED_ROOM_TIP} />
+      </div>
+      <MoneyInput id="rrsp-unused-room" step="500" value={budget.rrspUnusedRoom} onChange={(rrspUnusedRoom) => update({ rrspUnusedRoom })} />
+    </>
+  );
+}
+
 function RrspWarning() {
-  const { tax } = useBudget();
-  const room = rrspRoom(tax.gross);
+  const { budget: { rrspUnusedRoom }, tax } = useBudget();
+  const room = rrspRoom(tax.gross, rrspUnusedRoom);
   // The employer match also uses up RRSP room (CRA counts both), so warn on the total.
   if (tax.totalRrsp <= room) return null;
   return (
     <small className="mb-2 block text-danger">
       {tax.shortfall > 0 && 'This is more than your pay after deductions, so your take-home shows as $0. '}
       Total RRSP contributions exceed your estimated room of {money(room)}/yr ({RRSP.rate * 100}% of gross, capped
-      at {money(RRSP.dollarLimit)})
+      at {money(RRSP.dollarLimit)}{rrspUnusedRoom > 0 && ', plus your unused room'})
     </small>
   );
 }
@@ -115,6 +130,7 @@ export function IncomeTax() {
         <label htmlFor="salary">Gross annual salary</label>
         <MoneyInput id="salary" step="1000" value={budget.salary} onChange={(salary) => update({ salary })} />
 
+        <UnusedRoom />
         <RrspContribution />
         <RrspWarning />
         <button type="button" className="tour-maximize btn-outline btn-small mb-2" onClick={() => setOpen('maximize')}>Maximize tax savings…</button>

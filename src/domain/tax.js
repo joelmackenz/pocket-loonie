@@ -118,9 +118,10 @@ function incomeTaxOn(income, prov, pay) {
   return federalTaxOn(income, prov, pay) + incomeTax + premium;
 }
 
-// Estimated RRSP room for a salary, to the cent, ignoring unused room from past years.
-export function rrspRoom(salary) {
-  return Math.round(Math.min(salary * RRSP.rate, RRSP.dollarLimit) * 100) / 100;
+// Estimated RRSP room for a salary plus any unused room from past years, to the cent.
+export function rrspRoom(salary, unusedRoom) {
+  const unused = Math.max(0, Number(unusedRoom) || 0);
+  return Math.round((Math.min(salary * RRSP.rate, RRSP.dollarLimit) + unused) * 100) / 100;
 }
 
 // Dollar value of an employer RRSP match on the employee's own contribution.
@@ -289,9 +290,9 @@ function amountAtTopRate(income, prov, pay) {
 // RRSP "fill the bracket" guidance for a computeTax() result: a contribution comes off the top of
 // taxable income, so it saves the current marginal rate only until income drops into the next
 // bracket down. Same logic as taxoptimize.ca.
-export function rrspOptimalAdvice(tax, prov) {
+export function rrspOptimalAdvice(tax, prov, unusedRoom) {
   const { payroll: pay, taxableIncome } = tax;
-  const room = rrspRoom(tax.gross);
+  const room = rrspRoom(tax.gross, unusedRoom);
   // An employer match uses up room whether or not it's deductible.
   const roomRemaining = Math.max(0, room - tax.totalRrsp);
   const rate = marginalRate(taxableIncome, prov, pay);
@@ -315,11 +316,11 @@ export function rrspOptimalAdvice(tax, prov) {
 //   'fillBracket' — contribute only while each dollar saves at the top marginal rate.
 // `matchConfig` is the employer-match config (see employerMatchAmount); pass a disabled/empty
 // config when there's no match. Returns the employee's own annual contribution, in whole dollars.
-export function maxRrspContribution(salary, strategy, matchConfig, prov) {
+export function maxRrspContribution(salary, strategy, matchConfig, prov, unusedRoom) {
   const s = Math.max(0, Number(salary) || 0);
   const pay = payrollOn(s, prov);
   const income = s - pay.enhancedCpp;
-  const room = rrspRoom(s);
+  const room = rrspRoom(s, unusedRoom);
 
   const deductible = strategy === 'maxSavings'
     ? income - largest((x) => incomeTaxOn(x, prov, pay) <= 0, income)

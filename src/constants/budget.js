@@ -128,6 +128,7 @@ export const STARTER_TEMPLATE = '50/30/20 Budget';
 export const DEFAULT_BUDGET = {
   salary: 65000,
   rrspContribution: 0, // per year, whatever rrspPeriod is
+  rrspUnusedRoom: 0, // RRSP room left over from past years
   rrspPeriod: 'year', // a key of RRSP_PERIODS: how the contribution is typed in
   segments: null, // null until the user changes something; STARTER_TEMPLATE is shown meanwhile
   // The "what if I didn't pay this" switches. Quebec's are QPP, and EI with QPIP.
