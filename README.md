@@ -2,7 +2,7 @@
 
 A budget, tax and investment planner for Canadians.
 
-It's for personal planning and money management, and a convenient way to see RRSP calculations.
+Pocket Loonie is for personal planning and money management, and a convenient way to see RRSP calculations.
 
 ## What you can do
 
