@@ -58,15 +58,26 @@ function RrspContribution() {
   );
 }
 
+// Behind a button until it's needed, but always shown when there's an amount, since it changes the results.
 function UnusedRoom() {
   const { budget, update } = useBudget();
+  const hasRoom = budget.rrspUnusedRoom > 0;
+  const [open, setOpen] = useState(hasRoom);
+  if (!open) return <button type="button" className="btn-outline btn-small mb-2 block" onClick={() => setOpen(true)}>Add unused RRSP room</button>;
+
   return (
     <>
       <div className="flex items-center gap-1">
         <label htmlFor="rrsp-unused-room">Unused RRSP room from past years</label>
         <InfoTip label="What unused RRSP room is" lines={UNUSED_ROOM_TIP} />
       </div>
-      <MoneyInput id="rrsp-unused-room" step="500" value={budget.rrspUnusedRoom} onChange={(rrspUnusedRoom) => update({ rrspUnusedRoom })} />
+      <MoneyInput
+        id="rrsp-unused-room"
+        step="500"
+        autoFocus={!hasRoom} // only when the button was just pressed
+        value={budget.rrspUnusedRoom}
+        onChange={(rrspUnusedRoom) => update({ rrspUnusedRoom })}
+      />
     </>
   );
 }
