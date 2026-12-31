@@ -1,6 +1,6 @@
 import { TAX } from './tax-rates.js';
 
-export const SEGMENT_COLORS = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#9333ea', '#0891b2', '#db2777', '#65a30d'];
+export const SEGMENT_COLORS = ['#3f76ea', '#48ae62', '#fcb150', '#e04d44', '#9c54ea', '#429dba', '#e04e85', '#79af43'];
 
 // Ready-made colors for the main categories, used in order.
 export const COLOR_THEMES = {
@@ -63,12 +63,12 @@ export const DEFAULT_TEMPLATES = {
       pct: 50,
       pctOf: 'net',
       category: '',
-      color: '#2563eb',
+      color: '#3f76ea',
       subsegments: [
-        { name: 'Housing', pct: 50, color: '#3b82f6' },
-        { name: 'Groceries', pct: 25, color: '#60a5fa' },
-        { name: 'Utilities & bills', pct: 15, color: '#93c5fd' },
-        { name: 'Transportation', pct: 10, color: '#bfdbfe' },
+        { name: 'Housing', pct: 50, color: '#5693f6' },
+        { name: 'Groceries', pct: 25, color: '#79b4fd' },
+        { name: 'Utilities & bills', pct: 15, color: '#a8d3ff' },
+        { name: 'Transportation', pct: 10, color: '#d1eaff' },
       ],
     },
     {
@@ -76,11 +76,11 @@ export const DEFAULT_TEMPLATES = {
       pct: 30,
       pctOf: 'net',
       category: '',
-      color: '#f59e0b',
+      color: '#fcb150',
       subsegments: [
-        { name: 'Dining out', pct: 35, color: '#fbbf24' },
-        { name: 'Entertainment', pct: 30, color: '#fcd34d' },
-        { name: 'Shopping', pct: 35, color: '#fde68a' },
+        { name: 'Dining out', pct: 35, color: '#ffd05f' },
+        { name: 'Entertainment', pct: 30, color: '#ffe378' },
+        { name: 'Shopping', pct: 35, color: '#fff5a7' },
       ],
     },
     {
@@ -88,24 +88,24 @@ export const DEFAULT_TEMPLATES = {
       pct: 20,
       pctOf: 'net',
       category: 'savings',
-      color: '#16a34a',
+      color: '#48ae62',
       subsegments: [
-        { name: 'Emergency fund', pct: 40, color: '#22c55e' },
-        { name: 'Investing', pct: 60, color: '#4ade80' },
+        { name: 'Emergency fund', pct: 40, color: '#58d078' },
+        { name: 'Investing', pct: 60, color: '#74e998' },
       ],
     },
   ],
   'Affordability Guide': [
-    { name: 'Housing', pct: 28, pctOf: 'gross', category: 'housing', color: '#dc2626' },
-    { name: 'Transportation', pct: 12, pctOf: 'gross', category: 'transportation', color: '#9333ea' },
-    { name: 'Debt payments', pct: 10, pctOf: 'gross', category: 'debt', color: '#0891b2' },
-    { name: 'Savings (TFSA/other)', pct: 20, pctOf: 'gross', category: 'savings', color: '#16a34a' },
+    { name: 'Housing', pct: 28, pctOf: 'gross', category: 'housing', color: '#e04d44' },
+    { name: 'Transportation', pct: 12, pctOf: 'gross', category: 'transportation', color: '#9c54ea' },
+    { name: 'Debt payments', pct: 10, pctOf: 'gross', category: 'debt', color: '#429dba' },
+    { name: 'Savings (TFSA/other)', pct: 20, pctOf: 'gross', category: 'savings', color: '#48ae62' },
   ],
   'Simple Split': [
-    { name: 'Rent', amount: 18000, color: '#dc2626' },
-    { name: 'Food', amount: 7000, color: '#16a34a' },
-    { name: 'Fun', amount: 5000, color: '#9333ea' },
-    { name: 'Savings', amount: 12000, color: '#2563eb' },
+    { name: 'Rent', amount: 18000, color: '#e04d44' },
+    { name: 'Food', amount: 7000, color: '#48ae62' },
+    { name: 'Fun', amount: 5000, color: '#9c54ea' },
+    { name: 'Savings', amount: 12000, color: '#3f76ea' },
   ],
 };
 
