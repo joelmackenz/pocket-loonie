@@ -160,9 +160,8 @@ export function IncomeTax() {
 
         <RrspContribution />
         <RrspWarning />
-        <button type="button" className="tour-maximize btn-outline btn-small mb-2" onClick={() => setOpen('maximize')}>Maximize tax savings…</button>
-
         <EmployerMatch onEdit={() => setOpen('match')} />
+        <button type="button" className="tour-maximize btn-outline btn-small my-2" onClick={() => setOpen('maximize')}>Maximize tax savings…</button>
         <RrspOptimizer />
         <TaxTable />
         <TaxRatesNote province={province.code} />
