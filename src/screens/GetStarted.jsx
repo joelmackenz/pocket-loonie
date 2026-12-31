@@ -10,7 +10,7 @@ import { PERIODS } from '../constants/budget.js';
 import { DEFAULT_OPTION } from '../constants/investments.js';
 import { PRIORITIES } from '../constants/priorities.js';
 import { ROUTES } from '../constants/routes.js';
-import { GET_STARTED_PROVINCE_TIP } from '../constants/tips.js';
+import { GET_STARTED_PROVINCE_TIP, GROSS_SALARY_TIP } from '../constants/tips.js';
 import { loadOptions, saveOptions } from '../data/investments.js';
 import { setOnboardingDone } from '../data/onboarding.js';
 import { periodDivisor } from '../domain/budget.js';
@@ -32,7 +32,10 @@ function Salary() {
 
   return (
     <>
-      <label className="mb-4 text-center text-2xl leading-tight font-medium" htmlFor="start-salary">2. Set gross salary</label>
+      <div className="mb-4 flex items-center justify-center gap-1">
+        <label className="mb-0 text-2xl leading-tight font-medium" htmlFor="start-salary">2. Set gross salary</label>
+        <InfoTip label="What gross salary means" lines={GROSS_SALARY_TIP} />
+      </div>
       <div className="mx-auto grid max-w-sm grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
         <MoneyInput
           key={divisor} // so a half-typed amount isn't carried over to another period
