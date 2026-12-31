@@ -4,6 +4,8 @@ A budget, tax and investment planner for Canadians.
 
 Pocket Loonie is for personal planning and money management, and a convenient way to see RRSP calculations.
 
+![The Pocket Loonie dashboard: a ring chart of take-home pay split into budget categories](.github/dashboard.jpg)
+
 ## What you can do
 
 - **Plan your budget:** split your take-home pay into categories
