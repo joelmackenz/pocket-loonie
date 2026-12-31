@@ -15,4 +15,5 @@ const offline = {
   },
 };
 
-export default defineConfig({ plugins: [react(), tailwindcss(), offline] });
+// Relative paths, because GitHub Pages serves the app from /pocket-loonie/.
+export default defineConfig({ base: './', plugins: [react(), tailwindcss(), offline] });
