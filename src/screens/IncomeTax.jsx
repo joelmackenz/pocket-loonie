@@ -41,18 +41,22 @@ function RrspContribution() {
         value={rrspPeriod}
         onChange={(period) => update({ rrspPeriod: period })}
       />
-      <MoneyInput
-        key={rrspPeriod} // so a half-typed amount isn't carried over to another period
-        id="rrsp-contribution"
-        step={rrspPeriod === 'year' ? 500 : 50}
-        value={toCents(rrspContribution / divisor)}
-        onChange={(typed) => update({ rrspContribution: toCents(typed * divisor) })}
-      />
-      <div className="mb-2 flex items-center gap-2">
-        {RRSP_PERCENTS.map((percent) => (
-          <button key={percent} type="button" className="btn-outline btn-small" onClick={(e) => fill(e, percent)}>{percent}%</button>
-        ))}
-        <small className="text-muted">of gross annual salary</small>
+      <div className="flex items-center gap-4">
+        <div className="shrink-0 grow basis-32">
+          <MoneyInput
+            key={rrspPeriod} // so a half-typed amount isn't carried over to another period
+            id="rrsp-contribution"
+            step={rrspPeriod === 'year' ? 500 : 50}
+            value={toCents(rrspContribution / divisor)}
+            onChange={(typed) => update({ rrspContribution: toCents(typed * divisor) })}
+          />
+        </div>
+        <div className="mb-4 flex items-center gap-2">
+          {RRSP_PERCENTS.map((percent) => (
+            <button key={percent} type="button" className="btn-outline btn-small" onClick={(e) => fill(e, percent)}>{percent}%</button>
+          ))}
+          <small className="text-muted">of gross annual salary</small>
+        </div>
       </div>
       {rrspPeriod !== 'year' && <small className="mb-2 block text-muted">= {money(rrspContribution)} per year</small>}
     </>
