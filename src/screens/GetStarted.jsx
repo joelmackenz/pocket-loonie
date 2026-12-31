@@ -1,34 +1,28 @@
 // Get started: set your province and salary, pick a priority, and go to the right screen with your numbers filled in.
-import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { MoneyInput, NumberInput } from '../components/NumberInput.jsx';
 import { PageTitle } from '../components/PageTitle.jsx';
-import { PeriodMenu } from '../components/PeriodMenu.jsx';
 import { ProvinceSelect } from '../components/ProvinceSelect.jsx';
+import { SalaryInput } from '../components/SalaryInput.jsx';
 import { InfoTip } from '../components/Tooltip.jsx';
-import { PERIODS } from '../constants/budget.js';
 import { DEFAULT_OPTION } from '../constants/investments.js';
 import { PRIORITIES } from '../constants/priorities.js';
 import { ROUTES } from '../constants/routes.js';
 import { GET_STARTED_PROVINCE_TIP, GROSS_SALARY_TIP } from '../constants/tips.js';
 import { loadOptions, saveOptions } from '../data/investments.js';
 import { setOnboardingDone } from '../data/onboarding.js';
-import { periodDivisor } from '../domain/budget.js';
 import { applyAnswers } from '../domain/investments.js';
 import { useBudget } from '../hooks/useBudget.jsx';
-import { money, toCents } from '../utils/format.js';
+import { money } from '../utils/format.js';
 
 function leaveFor(destination) {
   setOnboardingDone(true);
   location.hash = destination;
 }
 
-// Typed in per any time period, but always kept per year.
 function Salary() {
-  const { budget: { salary }, updateProfile } = useBudget();
+  const { budget: { salary } } = useBudget();
   const [per, setPer] = useState({ currentPeriod: 'year', timeBasis: 'work' });
-  const divisor = periodDivisor(per);
-  const { label } = PERIODS[per.currentPeriod];
 
   return (
     <>
@@ -36,24 +30,8 @@ function Salary() {
         <label className="mb-0 text-2xl leading-tight font-medium" htmlFor="start-salary">2. Set gross salary</label>
         <InfoTip label="What gross salary means" lines={GROSS_SALARY_TIP} />
       </div>
-      <div className="mx-auto grid max-w-sm grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
-        <MoneyInput
-          key={divisor} // so a half-typed amount isn't carried over to another period
-          id="start-salary"
-          step={divisor === 1 ? 1000 : 1}
-          value={toCents(salary / divisor)}
-          onChange={(typed) => updateProfile({ salary: toCents(typed * divisor) })}
-        />
-        <span className="mb-4">per</span>
-        <PeriodMenu
-          button={<>{label} <ChevronDown /></>}
-          label={`Salary per ${label}`}
-          className="mb-4 rounded-lg border border-field bg-card px-1 py-1.5"
-          value={per}
-          onChange={(patch) => setPer({ ...per, ...patch })}
-        />
-      </div>
-      {divisor !== 1 && <small className="block text-center text-muted">= {money(salary)} per year</small>}
+      <SalaryInput id="start-salary" per={per} onPerChange={(patch) => setPer({ ...per, ...patch })} />
+      {per.currentPeriod !== 'year' && <small className="block text-center text-muted">= {money(salary)} per year</small>}
     </>
   );
 }

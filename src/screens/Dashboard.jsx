@@ -1,7 +1,8 @@
-// Dashboard: the budget pie and its segments.
+// Dashboard: the gross salary, the budget pie and its segments.
 import { BudgetPage, PerPeriod } from '../components/BudgetPage.jsx';
 import { BudgetPie } from '../components/BudgetPie.jsx';
 import { CalcNumber } from '../components/CalcNumber.jsx';
+import { SalaryInput } from '../components/SalaryInput.jsx';
 import { SegmentEditor } from '../components/SegmentEditor.jsx';
 import { Tabs } from '../components/Tab.jsx';
 import { CHART_DETAILS, PERIODS, SEGMENT_UNITS } from '../constants/budget.js';
@@ -43,6 +44,7 @@ export function Dashboard() {
   return (
     <BudgetPage title="Your money">
       <section className="pt-6 pb-2 text-center">
+        <SalaryInput aria-label="Gross salary" per={budget} onPerChange={update} />
         <Tabs
           className="mb-4 justify-center"
           tabClassName="flex-none"
