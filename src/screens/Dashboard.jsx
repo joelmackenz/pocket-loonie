@@ -2,6 +2,7 @@
 import { BudgetPage, PerPeriod } from '../components/BudgetPage.jsx';
 import { BudgetPie } from '../components/BudgetPie.jsx';
 import { CalcNumber } from '../components/CalcNumber.jsx';
+import { Dropdown } from '../components/Dropdown.jsx';
 import { SalaryInput } from '../components/SalaryInput.jsx';
 import { SegmentEditor } from '../components/SegmentEditor.jsx';
 import { Tabs } from '../components/Tab.jsx';
@@ -9,6 +10,32 @@ import { CHART_DETAILS, PERIODS, SEGMENT_UNITS } from '../constants/budget.js';
 import { allocated, periodDivisor } from '../domain/budget.js';
 import { useBudget } from '../hooks/useBudget.jsx';
 import { money } from '../utils/format.js';
+
+// The gross salary in small text. Pressing the amount opens a card for changing it.
+function GrossSalary() {
+  const { budget, tax } = useBudget();
+  const { currentPeriod, timeBasis } = budget;
+  const amount = money(tax.gross / periodDivisor(budget));
+
+  return (
+    <div className="flex items-baseline gap-1 text-sm">
+      <Dropdown
+        button={<span className="has-calc-tooltip cursor-pointer tabular-nums">{amount}</span>}
+        label={`Change your gross salary: ${amount}`}
+        className="[&>summary]:rounded-none [&>summary]:bg-transparent [&>summary]:p-0"
+        // Not scrollable, or it would cut off the time period menu inside it.
+        menuClassName="right-auto left-0 max-h-none w-80 max-w-[calc(100vw-2rem)] min-w-0 overflow-visible text-base"
+      >
+        <li>
+          <label htmlFor="gross-salary">Gross salary</label>
+          {/* The key starts it over in the Dashboard's time period when that changes. */}
+          <SalaryInput key={`${currentPeriod} ${timeBasis}`} id="gross-salary" currentPeriod={currentPeriod} timeBasis={timeBasis} />
+        </li>
+      </Dropdown>
+      <PerPeriod />
+    </div>
+  );
+}
 
 // What's left of take-home pay after the segments, or how far over it they are.
 function LeftToAllocate() {
@@ -43,8 +70,8 @@ export function Dashboard() {
 
   return (
     <BudgetPage title="Your money">
+      <GrossSalary />
       <section className="pt-6 pb-2 text-center">
-        <SalaryInput aria-label="Gross salary" per={budget} onPerChange={update} />
         <Tabs
           className="mb-4 justify-center"
           tabClassName="flex-none"

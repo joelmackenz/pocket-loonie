@@ -13,7 +13,6 @@ import { loadOptions, saveOptions } from '../data/investments.js';
 import { setOnboardingDone } from '../data/onboarding.js';
 import { applyAnswers } from '../domain/investments.js';
 import { useBudget } from '../hooks/useBudget.jsx';
-import { money } from '../utils/format.js';
 
 function leaveFor(destination) {
   setOnboardingDone(true);
@@ -21,17 +20,13 @@ function leaveFor(destination) {
 }
 
 function Salary() {
-  const { budget: { salary } } = useBudget();
-  const [per, setPer] = useState({ currentPeriod: 'year', timeBasis: 'work' });
-
   return (
     <>
       <div className="mb-4 flex items-center justify-center gap-1">
         <label className="mb-0 text-2xl leading-tight font-medium" htmlFor="start-salary">2. Set gross salary</label>
         <InfoTip label="What gross salary means" lines={GROSS_SALARY_TIP} />
       </div>
-      <SalaryInput id="start-salary" per={per} onPerChange={(patch) => setPer({ ...per, ...patch })} />
-      {per.currentPeriod !== 'year' && <small className="block text-center text-muted">= {money(salary)} per year</small>}
+      <SalaryInput id="start-salary" />
     </>
   );
 }
