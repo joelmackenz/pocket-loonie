@@ -1,22 +1,48 @@
-// Get started: set your province, pick a priority, enter a few numbers, and go to the right screen with them filled in.
+// Get started: set your province and salary, pick a priority, and go to the right screen with your numbers filled in.
 import { useEffect, useRef, useState } from 'react';
 import { MoneyInput, NumberInput } from '../components/NumberInput.jsx';
 import { PageTitle } from '../components/PageTitle.jsx';
 import { ProvinceSelect } from '../components/ProvinceSelect.jsx';
 import { InfoTip } from '../components/Tooltip.jsx';
+import { PERIODS } from '../constants/budget.js';
 import { DEFAULT_OPTION } from '../constants/investments.js';
 import { PRIORITIES } from '../constants/priorities.js';
 import { ROUTES } from '../constants/routes.js';
 import { GET_STARTED_PROVINCE_TIP } from '../constants/tips.js';
-import { savedBudget } from '../data/budget.js';
 import { loadOptions, saveOptions } from '../data/investments.js';
 import { setOnboardingDone } from '../data/onboarding.js';
+import { periodDivisor } from '../domain/budget.js';
 import { applyAnswers } from '../domain/investments.js';
 import { useBudget } from '../hooks/useBudget.jsx';
+import { money, toCents } from '../utils/format.js';
 
 function leaveFor(destination) {
   setOnboardingDone(true);
   location.hash = destination;
+}
+
+// Typed in per any time period, but always kept per year.
+function Salary() {
+  const { budget: { salary }, updateProfile } = useBudget();
+  const [period, setPeriod] = useState('year');
+  const divisor = periodDivisor({ currentPeriod: period, timeBasis: 'work' }); // people are paid for the hours they work
+
+  return (
+    <>
+      <label className="mb-4 text-center text-2xl leading-tight font-medium" htmlFor="start-salary">2. Set your annual salary (before taxes)</label>
+      <select aria-label="Time period of your salary" value={period} onChange={(e) => setPeriod(e.target.value)}>
+        {Object.entries(PERIODS).map(([key, { label }]) => <option key={key} value={key}>Per {label}</option>)}
+      </select>
+      <MoneyInput
+        key={period} // so a half-typed amount isn't carried over to another period
+        id="start-salary"
+        step={period === 'year' ? 1000 : 1}
+        value={toCents(salary / divisor)}
+        onChange={(typed) => updateProfile({ salary: toCents(typed * divisor) })}
+      />
+      {period !== 'year' && <small className="block text-center text-muted">= {money(salary)} per year</small>}
+    </>
+  );
 }
 
 function Field({ field: { key, label, type, default: _, ...limits }, value, onChange }) {
@@ -31,22 +57,15 @@ function Field({ field: { key, label, type, default: _, ...limits }, value, onCh
 }
 
 function PriorityForm({ priority, onBack, onFinish }) {
-  const { updateProfile } = useBudget();
   const panel = useRef(null);
-  // Someone re-running Get started starts from their saved salary, not the default.
-  const [answers, setAnswers] = useState(() => {
-    const saved = savedBudget() ?? {};
-    return Object.fromEntries(priority.fields.map((field) => [field.key, saved[field.key] ?? field.default]));
-  });
+  const [answers, setAnswers] = useState(() => Object.fromEntries(priority.fields.map((field) => [field.key, field.default])));
 
   useEffect(() => panel.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), []);
 
   function finish() {
     const typed = Object.fromEntries(priority.fields.map(({ key }) => [key, Number(answers[key])]));
-    if (priority.destination === ROUTES.investments) saveOptions(applyAnswers(loadOptions() ?? [DEFAULT_OPTION], typed));
-    else updateProfile(typed);
-    leaveFor(priority.destination);
-    onFinish(priority.destination);
+    saveOptions(applyAnswers(loadOptions() ?? [DEFAULT_OPTION], typed));
+    onFinish();
   }
 
   return (
@@ -71,6 +90,20 @@ export function GetStarted({ onFinish }) {
   const { budget, updateProfile } = useBudget();
   const [selected, setSelected] = useState(null);
 
+  function finish({ destination }) {
+    leaveFor(destination);
+    onFinish(destination);
+  }
+
+  function pick(priority) {
+    if (priority.fields) {
+      setSelected(priority);
+      return;
+    }
+    updateProfile({ salary: budget.salary }); // saves the default too, if that's what they went with
+    finish(priority);
+  }
+
   return (
     <main className="mx-auto max-w-[900px] px-4 py-4">
       <PageTitle>Get started</PageTitle>
@@ -82,8 +115,10 @@ export function GetStarted({ onFinish }) {
         <ProvinceSelect id="start-province" value={budget.province} onChange={(province) => updateProfile({ province })} />
       </section>
 
+      <section className="mx-auto max-w-sm pt-8"><Salary /></section>
+
       <section className="pt-8 pb-2 text-center">
-        <h2>2. What would you like to do?</h2>
+        <h2>3. What would you like to do?</h2>
       </section>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
@@ -92,7 +127,7 @@ export function GetStarted({ onFinish }) {
             key={priority.id}
             type="button"
             className={`flex flex-col items-center gap-1 border-2 bg-card p-4 text-ink hover:border-ink hover:bg-card ${priority === selected ? 'border-ink' : 'border-line'}`}
-            onClick={() => setSelected(priority)}
+            onClick={() => pick(priority)}
           >
             <span className="text-3xl leading-none">{priority.icon}</span>
             <span className="font-semibold">{priority.label}</span>
@@ -100,7 +135,7 @@ export function GetStarted({ onFinish }) {
         ))}
       </div>
 
-      {selected && <PriorityForm key={selected.id} priority={selected} onBack={() => setSelected(null)} onFinish={onFinish} />}
+      {selected && <PriorityForm key={selected.id} priority={selected} onBack={() => setSelected(null)} onFinish={() => finish(selected)} />}
 
       <div className="pt-2 pb-8 text-center">
         <button type="button" className="btn-quiet" onClick={() => leaveFor(ROUTES.dashboard)}>Skip to dashboard →</button>

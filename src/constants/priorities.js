@@ -1,17 +1,14 @@
 import { MAX_YEARS } from './investments.js';
 import { ROUTES } from './routes.js';
 
-// Get started's choices. Each field's `key` is the budget or investment option setting it fills in.
+// Get started's choices. Each field's `key` is the investment option setting it fills in. Those without fields
+// only need the salary, so they go straight to their screen.
 export const PRIORITIES = [
   {
     id: 'budget',
     icon: '💰',
     label: 'Track income and spending',
-    desc: 'See where every dollar of your salary goes.',
     destination: ROUTES.dashboard,
-    fields: [
-      { key: 'salary', label: 'Gross annual salary', type: 'money', min: 0, step: 1000, default: 65000 },
-    ],
   },
   {
     id: 'saving',
@@ -43,10 +40,6 @@ export const PRIORITIES = [
     id: 'rrsp',
     icon: '🧾',
     label: 'Maximize RRSP and tax return',
-    desc: 'See how RRSP contributions change your tax.',
     destination: ROUTES.income,
-    fields: [
-      { key: 'salary', label: 'Gross annual salary', type: 'money', min: 0, step: 1000, default: 65000 },
-    ],
   },
 ];

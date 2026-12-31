@@ -15,13 +15,12 @@ import { PERIODS, RRSP_PERCENTS, RRSP_PERIODS, TAX_NOTES } from '../constants/bu
 import { RRSP } from '../constants/tax-rates.js';
 import { rrspRoom } from '../domain/tax.js';
 import { useBudget } from '../hooks/useBudget.jsx';
-import { money } from '../utils/format.js';
+import { money, toCents } from '../utils/format.js';
 
 // Typed in per year, month or 2 weeks, but always kept per year.
 function RrspContribution() {
   const { budget: { rrspContribution, rrspPeriod }, tax, update } = useBudget();
   const { divisor } = PERIODS[rrspPeriod];
-  const toCents = (amount) => Math.round((Number(amount) || 0) * 100) / 100;
 
   function fill(e, percent) {
     e.currentTarget.focus(); // iPhones don't do this, and the field shows what was typed until it loses focus

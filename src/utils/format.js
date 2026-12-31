@@ -7,6 +7,9 @@ export const money = (n) =>
     ? '$' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     : dollars(n);
 
+/** A typed or calculated amount as a number, rounded to the cent */
+export const toCents = (amount) => Math.round((Number(amount) || 0) * 100) / 100;
+
 // Format a percentage to one decimal. JS floats store 37.05 as 37.04999…, so a
 // plain toFixed(1) would truncate it to "37.0". We first snap to 5-decimal
 // integer units to clear that noise, then round to tenths with integer math
